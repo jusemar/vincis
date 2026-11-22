@@ -1,3 +1,4 @@
+import { ehBlocoAtendimento } from '@/features/suporte/schemas/conteudo-publico'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { unstable_cache } from 'next/cache'
 import { db } from '@/db/connection'
@@ -87,6 +88,7 @@ export async function buscarPaginaPublicada(slug: string): Promise<PaginaPublica
   if (
     normalizado.length > TAMANHO_MAXIMO_IDENTIFICADOR ||
     !PADRAO_IDENTIFICADOR.test(normalizado) ||
+    ehBlocoAtendimento(normalizado) ||
     slugReservadoVincis(normalizado)
   )
     return null
@@ -129,7 +131,7 @@ const lerNavegacaoRodape = unstable_cache(
         ),
       )
       .orderBy(asc(cmsGruposNavegacao.ordem), asc(cmsItensNavegacao.ordem))
-    return montarGruposPublicos(linhas, slugReservadoVincis)
+    return montarGruposPublicos(linhas, slug => ehBlocoAtendimento(slug) || slugReservadoVincis(slug))
   },
   ['cms-navegacao-rodape'],
   { tags: [TAG_CMS_NAVEGACAO], revalidate: UMA_HORA },
@@ -184,7 +186,7 @@ const lerMenuCabecalho = unstable_cache(
       .orderBy(asc(cmsGruposNavegacao.ordem), asc(cmsItensNavegacao.ordem))
     return montarMenuPublico(
       linhas.map(({ paginaId, ...linha }) => ({ ...linha, ehAgrupador: paginaId === null })),
-      slugReservadoVincis,
+      slug => ehBlocoAtendimento(slug) || slugReservadoVincis(slug),
     )
   },
   ['cms-navegacao-cabecalho'],
@@ -229,6 +231,6 @@ export async function listarPaginasPublicadasParaSitemap(): Promise<
     ({ slug }) =>
       slug.length <= TAMANHO_MAXIMO_IDENTIFICADOR &&
       PADRAO_IDENTIFICADOR.test(slug) &&
-      !slugReservadoVincis(slug),
+      !ehBlocoAtendimento(slug) && !slugReservadoVincis(slug),
   )
 }

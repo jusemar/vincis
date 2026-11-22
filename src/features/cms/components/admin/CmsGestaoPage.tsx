@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { BotaoInicializarAtendimentoCms } from './BotaoInicializarAtendimentoCms'
+import { BotaoInicializarCatalogoCms } from './BotaoInicializarCatalogoCms'
 import { FileText, LayoutGrid, PanelBottom, PanelTop, Pencil, Plus, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,7 +34,7 @@ import { GestaoNavegacaoCms } from './GestaoNavegacaoCms'
  * ser compartilhados. As partes interativas (arquivar, rodapé) são ilhas de
  * cliente.
  */
-export type AbaCms = 'paginas' | 'rodape' | 'cabecalho' | 'cards'
+export type AbaCms = 'paginas' | 'atendimento' | 'catalogo' | 'rodape' | 'cabecalho' | 'cards'
 
 type Filtros = { busca: string; status: StatusPagina | '' }
 
@@ -48,6 +50,8 @@ function hrefCms(parametros: Record<string, string | number | undefined>) {
 function Abas({ ativa }: { ativa: AbaCms }) {
   const abas: Array<{ id: AbaCms; rotulo: string; Icone: typeof FileText }> = [
     { id: 'paginas', rotulo: 'Páginas', Icone: FileText },
+    { id: 'atendimento', rotulo: 'FAQ e contato', Icone: FileText },
+    { id: 'catalogo', rotulo: 'Serviços e diferenciais', Icone: LayoutGrid },
     { id: 'rodape', rotulo: 'Rodapé', Icone: PanelBottom },
     { id: 'cabecalho', rotulo: 'Cabeçalho', Icone: PanelTop },
     { id: 'cards', rotulo: 'Cards da Home', Icone: LayoutGrid },
@@ -74,8 +78,9 @@ function Abas({ ativa }: { ativa: AbaCms }) {
   )
 }
 
-function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtros: Filtros }) {
+function ListaPaginas({ paginas, filtros, catalogo = false, atendimento = false }: { paginas: ListagemPaginasCms; filtros: Filtros; catalogo?: boolean; atendimento?: boolean }) {
   const totalPaginas = Math.max(1, Math.ceil(paginas.total / paginas.porPagina))
+  const aba = atendimento ? 'atendimento' : catalogo ? 'catalogo' : undefined
   const filtrando = Boolean(filtros.busca || filtros.status)
 
   return (
@@ -87,6 +92,7 @@ function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtr
           role="search"
           className="flex flex-col gap-2 sm:flex-row"
         >
+          {aba && <input type="hidden" name="aba" value={aba} />}
           <label htmlFor="cms-busca" className="sr-only">
             Buscar por título ou endereço
           </label>
@@ -127,7 +133,7 @@ function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtr
           {filtrando && (
             <>
               {' · '}
-              <Link href={ROTA_GESTAO_CMS} className="underline underline-offset-4">
+              <Link href={hrefCms({ aba })} className="underline underline-offset-4">
                 limpar filtros
               </Link>
             </>
@@ -157,6 +163,8 @@ function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtr
                       {ROTULO_STATUS_PAGINA[pagina.status]}
                     </Badge>
                   </div>
+                  {pagina.atendimento && <p className="text-xs text-muted-foreground">{pagina.atendimento.tipo === 'faq' ? `Pergunta · Ordem ${pagina.atendimento.ordem} · ${pagina.atendimento.naHome ? 'Selecionada para a Home' : 'Fora da Home'}` : `Contato · ${pagina.atendimento.visivel ? 'Visível' : 'Oculto'}`}</p>}
+                  {pagina.catalogo && <p className="text-xs text-muted-foreground">{pagina.catalogo.tipo === 'servico' ? 'Serviço' : 'Diferencial'} · Ordem {pagina.catalogo.ordem} · {pagina.catalogo.destaque ? 'Destaque na Home' : 'Sem destaque na Home'}</p>}
                   <p className="truncate text-sm text-muted-foreground">/{pagina.slug}</p>
                   <p className="text-xs text-muted-foreground">
                     Atualizada em {formatarDataCms(pagina.updatedAt)}
@@ -183,7 +191,7 @@ function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtr
           <nav aria-label="Paginação" className="flex items-center justify-between gap-2 pt-2">
             {paginas.pagina > 1 ? (
               <Button asChild variant="outline" size="sm">
-                <Link href={hrefCms({ ...filtros, pagina: paginas.pagina - 1 })}>Anterior</Link>
+                <Link href={hrefCms({ ...filtros, aba, pagina: paginas.pagina - 1 })}>Anterior</Link>
               </Button>
             ) : (
               <span />
@@ -193,7 +201,7 @@ function ListaPaginas({ paginas, filtros }: { paginas: ListagemPaginasCms; filtr
             </span>
             {paginas.pagina < totalPaginas ? (
               <Button asChild variant="outline" size="sm">
-                <Link href={hrefCms({ ...filtros, pagina: paginas.pagina + 1 })}>Próxima</Link>
+                <Link href={hrefCms({ ...filtros, aba, pagina: paginas.pagina + 1 })}>Próxima</Link>
               </Button>
             ) : (
               <span />
@@ -236,6 +244,8 @@ export function CmsGestaoPage({
             </p>
           </div>
         </div>
+        {aba === 'atendimento' && <Button asChild><Link href={`${ROTA_GESTAO_CMS}/paginas/nova?tipo=faq`}>Nova pergunta</Link></Button>}
+        {aba === 'catalogo' && <div className="flex flex-wrap gap-2"><Button asChild><Link href={`${ROTA_GESTAO_CMS}/paginas/nova?tipo=servico`}>Novo serviço</Link></Button><Button asChild variant="outline"><Link href={`${ROTA_GESTAO_CMS}/paginas/nova?tipo=diferencial`}>Novo diferencial</Link></Button></div>}
         {aba === 'paginas' && (
           <Button asChild className="shrink-0">
             <Link href={`${ROTA_GESTAO_CMS}/paginas/nova`}>
@@ -248,8 +258,10 @@ export function CmsGestaoPage({
 
       <div className="mx-auto max-w-6xl space-y-4">
         <Abas ativa={aba} />
-        {aba === 'paginas' ? (
-          <ListaPaginas paginas={paginas} filtros={filtros} />
+        {aba === 'catalogo' && <div className="space-y-3 rounded-lg border border-border p-4 text-sm"><p>Edite um item para publicar, despublicar, definir a ordem e destacar na Home. A Home exibe até oito serviços destacados; os demais continuam no catálogo. Arquivar retira o conteúdo do ar e preserva o histórico.</p><details><summary className="cursor-pointer font-medium">Conteúdos iniciais</summary><p className="my-3 text-muted-foreground">Cadastra os oito serviços e quatro diferenciais aprovados. Itens existentes, editados ou arquivados são preservados.</p><BotaoInicializarCatalogoCms /></details></div>}
+        {aba === 'atendimento' && <div className="space-y-3 rounded-lg border border-border p-4 text-sm"><p>Publique perguntas e escolha quais aparecem na Home. Edite o bloco de contato para ajustar seus textos, imagem e visibilidade. O destino do atendimento permanece o mesmo.</p><details><summary className="cursor-pointer font-medium">Conteúdos iniciais da FAQ e do contato</summary><p className="my-3 text-muted-foreground">Cadastra as cinco perguntas iniciais e o bloco de contato. Preserva itens já editados ou arquivados.</p><BotaoInicializarAtendimentoCms /></details></div>}
+        {aba === 'paginas' || aba === 'catalogo' || aba === 'atendimento' ? (
+          <ListaPaginas paginas={paginas} filtros={filtros} catalogo={aba === 'catalogo'} atendimento={aba === 'atendimento'} />
         ) : aba === 'cards' ? (
           <GestaoCardsHomeCms cards={cardsHome} paginas={paginasAssociaveis} />
         ) : (

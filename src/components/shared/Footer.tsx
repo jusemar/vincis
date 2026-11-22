@@ -1,7 +1,7 @@
-"use client";
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import { ContatoJaaa } from '@/features/suporte/components/ContatoJaaa';
+import { BlocoContatoVincis } from '@/features/suporte/components/BlocoContatoVincis';
+import type { BlocoContato } from '@/features/suporte/schemas/conteudo-publico';
 import { DADOS_INSTITUCIONAIS } from '@/features/institucional/constants/dados';
 import { GRUPOS_RODAPE, type GrupoRodape } from '@/features/institucional/constants/rotas';
 
@@ -13,15 +13,15 @@ import { GRUPOS_RODAPE, type GrupoRodape } from '@/features/institucional/consta
  * localhost outras, e havia links `#`, telefone e endereço fictícios, redes
  * sociais sem perfil e um selo "LGPD Compliant" sem verificação. Tudo isso saiu.
  *
- * O contato público é a conversa com o Junior no Jaaa (`ContatoJaaa`), no lugar
- * de e-mail e WhatsApp: um link direto, sem endereço exposto a robôs de spam.
+ * A chamada de contato vem do CMS e mantém o link oficial do Junior no Jaaa.
+ * Identificação empresarial e créditos ficam juntos na faixa inferior.
  */
 
 function ColunaLinks({ grupo }: { grupo: GrupoRodape }) {
   return (
     <nav aria-label={grupo.titulo} className="min-w-0">
-      <h4 className="mb-4 font-semibold text-foreground">{grupo.titulo}</h4>
-      <ul className="space-y-3">
+      <h4 className="mb-2 font-semibold text-foreground">{grupo.titulo}</h4>
+      <ul className="space-y-1">
         {grupo.links.map((link) => (
           <li key={link.href}>
             <Link
@@ -38,14 +38,15 @@ function ColunaLinks({ grupo }: { grupo: GrupoRodape }) {
   );
 }
 
-export default function Footer() {
+export default function Footer({ contato }: { contato: BlocoContato | null }) {
   return (
     <footer className="relative border-t border-border/50 bg-background">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-6 lg:gap-12">
+      {contato && <BlocoContatoVincis conteudo={contato} />}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4 lg:grid-cols-6 lg:gap-8">
           {/* Marca e contatos */}
           <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            <Link href="/" className="group mb-6 flex items-center gap-3">
+            <Link href="/" className="group mb-3 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-gold shadow-glow">
                 <span className="text-2xl font-bold text-navy-900">V</span>
               </div>
@@ -57,23 +58,11 @@ export default function Footer() {
               </div>
             </Link>
 
-            <p className="mb-6 max-w-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-sm text-sm leading-6 text-muted-foreground">
               Plataforma digital que conecta clientes a profissionais independentes das áreas contábil e jurídica.
             </p>
 
-            <ContatoJaaa />
 
-            {/* Dados institucionais: discretos, abaixo dos contatos. Sem endereço completo. */}
-            <dl className="mt-6 space-y-1 text-xs text-muted-foreground">
-              <div>
-                <dt className="inline">CNPJ: </dt>
-                <dd className="inline">{DADOS_INSTITUCIONAIS.cnpj}</dd>
-              </div>
-              <div>
-                <dt className="sr-only">Localização: </dt>
-                <dd>{DADOS_INSTITUCIONAIS.cidadeUf}</dd>
-              </div>
-            </dl>
           </div>
 
           {GRUPOS_RODAPE.map((grupo) => (
@@ -83,12 +72,13 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-border/50">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-            <p className="text-center text-sm text-muted-foreground md:text-left">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-between gap-3 lg:flex-row">
+            <p className="text-center text-xs leading-5 text-muted-foreground lg:text-left">CNPJ: {DADOS_INSTITUCIONAIS.cnpj}<br className="sm:hidden" /> · {DADOS_INSTITUCIONAIS.cidadeUf} · Atendimento online em todo o Brasil</p>
+            <p className="text-center text-xs leading-5 text-muted-foreground lg:text-left">
               © {new Date().getFullYear()} Vincis. Todos os direitos reservados.
             </p>
-            <p className="text-center text-sm text-muted-foreground md:text-right">
+            <p className="text-center text-xs leading-5 text-muted-foreground lg:text-right">
               Desenvolvido por: {DADOS_INSTITUCIONAIS.desenvolvidoPor}
             </p>
           </div>

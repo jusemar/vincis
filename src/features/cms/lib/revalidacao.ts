@@ -1,4 +1,5 @@
 import { revalidatePath, updateTag } from 'next/cache'
+import { ehBlocoAtendimento } from '@/features/suporte/schemas/conteudo-publico'
 import {
   TAG_CMS_CARDS_HOME,
   TAG_CMS_NAVEGACAO,
@@ -35,5 +36,14 @@ export function revalidarCms({
   if (publicadas) updateTag(TAG_CMS_PAGINAS_PUBLICADAS)
   if (navegacao) updateTag(TAG_CMS_NAVEGACAO)
   if (cardsHome) updateTag(TAG_CMS_CARDS_HOME)
+  // Catálogo e destaques usam as mesmas páginas publicadas do CMS.
+  if (publicadas || slugs.some(slug => /^(servico|diferencial)-/.test(slug))) {
+    revalidatePath('/')
+    revalidatePath('/servicos-contabeis')
+  }
+  if (slugs.some(ehBlocoAtendimento)) {
+    updateTag('cms-atendimento-publico')
+    revalidatePath('/', 'layout')
+  }
   revalidatePath(ROTA_GESTAO_CMS)
 }

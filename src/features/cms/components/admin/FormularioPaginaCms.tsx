@@ -1,5 +1,11 @@
 'use client'
 
+import { novoConteudoAtendimento, SLUG_BLOCO_CONTATO, type ConteudoAtendimento } from '@/features/suporte/schemas/conteudo-publico'
+import { CamposAtendimentoCms } from '@/features/suporte/components/CamposAtendimentoCms'
+import { novoItemCatalogo } from '@/features/servicos/lib/novo-item-catalogo'
+import type { ItemCatalogo } from '@/features/servicos/lib/schema'
+import { CamposCatalogoCms } from '@/features/servicos/components/CamposCatalogoCms'
+
 import { useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -65,7 +71,7 @@ function Contador({ valor, limite }: { valor: string | null | undefined; limite:
   )
 }
 
-export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO }) {
+export function FormularioPaginaCms({ pagina, tipoInicial }: { pagina?: PaginaCmsEdicaoDTO; tipoInicial?: ItemCatalogo['tipo'] | ConteudoAtendimento['tipo'] }) {
   const router = useRouter()
   const [pendente, iniciar] = useTransition()
   // Na criação, o slug acompanha o título até o Gestor mexer nele à mão.
@@ -74,6 +80,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
   const status = pagina?.status ?? 'rascunho'
   const arquivada = status === 'arquivada'
 
+  const conteudoInicial = pagina?.conteudo ?? (tipoInicial ? { type: 'doc', content: [], attrs: tipoInicial === 'faq' || tipoInicial === 'contato' ? { atendimento: novoConteudoAtendimento(tipoInicial) } : { catalogo: novoItemCatalogo(tipoInicial) } } : CONTEUDO_PAGINA_VAZIO)
   const {
     register,
     control,
@@ -86,12 +93,15 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
     resolver: zodResolver(schemasCms.criarPagina),
     defaultValues: {
       titulo: pagina?.titulo ?? '',
-      slug: pagina?.slug ?? '',
-      conteudo: pagina?.conteudo ?? CONTEUDO_PAGINA_VAZIO,
+      slug: pagina?.slug ?? (tipoInicial === 'contato' ? SLUG_BLOCO_CONTATO : ''),
+      conteudo: conteudoInicial,
       tituloSeo: pagina?.tituloSeo ?? '',
       descricaoSeo: pagina?.descricaoSeo ?? '',
     },
   })
+  const conteudoAtual = useWatch({ control, name: 'conteudo' }) as NoConteudo
+  const atendimentoAtual = conteudoAtual?.attrs?.atendimento as ConteudoAtendimento | undefined
+  const catalogoAtual = conteudoAtual?.attrs?.catalogo as ItemCatalogo | undefined
   const [slug, tituloSeo, descricaoSeo] = useWatch({
     control,
     name: ['slug', 'tituloSeo', 'descricaoSeo'],
@@ -159,9 +169,9 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
       <div className="min-w-0 space-y-6">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
-            <Link href={ROTA_GESTAO_CMS}>
+            <Link href={atendimentoAtual ? `${ROTA_GESTAO_CMS}?aba=atendimento` : catalogoAtual ? `${ROTA_GESTAO_CMS}?aba=catalogo` : ROTA_GESTAO_CMS}>
               <ArrowLeft className="size-4" />
-              Páginas
+              {atendimentoAtual ? 'FAQ e contato' : catalogoAtual ? 'Serviços e diferenciais' : 'Páginas'}
             </Link>
           </Button>
         </div>
@@ -179,20 +189,24 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
           </p>
         )}
 
+        {atendimentoAtual && <Controller control={control} name="conteudo" render={({ field }) => <CamposAtendimentoCms valor={field.value as NoConteudo} alterar={field.onChange} desabilitado={campoDesabilitado} />} />}
+        {!atendimentoAtual && <Controller control={control} name="conteudo" render={({ field }) => <CamposCatalogoCms valor={field.value as NoConteudo} alterar={field.onChange} aoEscolher={(item) => { field.onChange({ ...(field.value as NoConteudo), attrs: { catalogo: item } }); setValue('titulo', item.titulo, { shouldDirty: true }); if (!pagina) { setValue('slug', item.slug, { shouldDirty: true }); setSlugManual(true); setValue('descricaoSeo', item.descricao, { shouldDirty: true }); } }} desabilitado={campoDesabilitado} />} />}
         <Card>
           <CardContent className="space-y-5 p-5">
             <h2 className="font-semibold">Conteúdo</h2>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cms-titulo">Título</Label>
+              <Label htmlFor="cms-titulo">{atendimentoAtual?.tipo === 'faq' ? 'Pergunta' : 'Título'}</Label>
               <Input
                 id="cms-titulo"
                 disabled={campoDesabilitado}
                 aria-invalid={Boolean(errors.titulo)}
                 {...register('titulo', {
                   onChange: (evento: React.ChangeEvent<HTMLInputElement>) => {
-                    if (!slugManual)
-                      setValue('slug', gerarIdentificador(evento.target.value), {
+                    if (catalogoAtual) setValue('conteudo', { ...conteudoAtual, attrs: { catalogo: { ...catalogoAtual, titulo: evento.target.value } } }, { shouldDirty: true })
+                    if (atendimentoAtual) setValue('conteudo', { ...conteudoAtual, attrs: { atendimento: atendimentoAtual.tipo === 'faq' ? { ...atendimentoAtual, pergunta: evento.target.value } : { ...atendimentoAtual, titulo: evento.target.value } } }, { shouldDirty: true })
+                    if (!slugManual && atendimentoAtual?.tipo !== 'contato')
+                      setValue('slug', `${atendimentoAtual?.tipo === 'faq' ? 'faq-' : catalogoAtual ? catalogoAtual.tipo + '-' : ''}${gerarIdentificador(evento.target.value)}`, {
                         shouldDirty: true,
                       })
                   },
@@ -209,7 +223,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
                 </span>
                 <Input
                   id="cms-slug"
-                  disabled={campoDesabilitado}
+                  disabled={campoDesabilitado || atendimentoAtual?.tipo === 'contato'}
                   autoCapitalize="none"
                   autoComplete="off"
                   spellCheck={false}
@@ -229,7 +243,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
               )}
             </div>
 
-            <div className="space-y-1.5">
+            {!catalogoAtual && !atendimentoAtual && <div className="space-y-1.5">
               <span id="cms-conteudo-rotulo" className="text-sm font-medium">
                 Texto da página
               </span>
@@ -241,7 +255,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
                     // A entrada do schema é `unknown` (o servidor não confia no
                     // formato); aqui o valor sempre veio do próprio editor.
                     valor={field.value as NoConteudo}
-                    aoAlterar={field.onChange}
+                    aoAlterar={(novo) => field.onChange({ ...novo, ...((field.value as NoConteudo)?.attrs ? { attrs: (field.value as NoConteudo).attrs } : {}) })}
                     desabilitado={campoDesabilitado}
                     idRotulo="cms-conteudo-rotulo"
                   />
@@ -252,11 +266,13 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
                   {errors.conteudo.message ?? 'O conteúdo não está num formato aceito.'}
                 </p>
               )}
-            </div>
+            </div>}
+            {atendimentoAtual && errors.conteudo && <p role="alert" className="text-sm text-destructive">Revise os campos obrigatórios da FAQ ou do contato e o caminho da imagem. Não deixe pergunta, resposta, título, apresentação ou botão vazios.</p>}
+            {catalogoAtual && errors.conteudo && <p role="alert" className="text-sm text-destructive">Revise os campos obrigatórios do catálogo: resumo, explicação, categoria e etapas não podem ficar vazios; perguntas precisam de resposta.</p>}
           </CardContent>
         </Card>
 
-        <Card>
+        {!atendimentoAtual && <Card>
           <CardContent className="space-y-5 p-5">
             <div>
               <h2 className="font-semibold">SEO</h2>
@@ -299,7 +315,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
               )}
             </div>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
       <aside className="lg:sticky lg:top-4 lg:self-start">
@@ -325,7 +341,7 @@ export function FormularioPaginaCms({ pagina }: { pagina?: PaginaCmsEdicaoDTO })
               </dl>
             )}
 
-            {status === 'publicada' && (
+            {status === 'publicada' && !atendimentoAtual && (
               <Button asChild variant="link" className="h-auto px-0">
                 <Link href={`/${pagina!.slug}`} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-4" />

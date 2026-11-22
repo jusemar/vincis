@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { buscarItemCatalogo } from '@/features/servicos/queries/catalogo'
+import { PaginaItemCatalogo } from '@/features/servicos/components/PaginaItemCatalogo'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { PaginaPublicaCms } from '@/features/cms/components/publico/PaginaPublicaCms'
@@ -20,7 +22,10 @@ type Propriedades = { params: Promise<{ slug: string }> }
 const buscar = cache(buscarPaginaPublicada)
 
 export async function generateMetadata({ params }: Propriedades): Promise<Metadata> {
-  const pagina = await buscar((await params).slug)
+  const slug = (await params).slug
+  const item = await buscarItemCatalogo(slug)
+  const pagina = await buscar(slug)
+  if (item) return { title: { absolute: pagina?.tituloSeo || `${item.titulo} | Vincis` }, description: pagina?.descricaoSeo || item.descricao, alternates: { canonical: `https://vincis.com.br/${slug}` }, openGraph: { title: item.titulo, description: pagina?.descricaoSeo || item.descricao, url: `https://vincis.com.br/${slug}`, type: 'website', locale: 'pt_BR', siteName: 'Vincis' }, twitter: { card: 'summary', title: item.titulo, description: pagina?.descricaoSeo || item.descricao } }
   if (!pagina) return {}
 
   const seo = montarSeoPagina(pagina, { ...SITE_CMS, urlBase: urlBaseDoSite() })
@@ -40,7 +45,13 @@ export async function generateMetadata({ params }: Propriedades): Promise<Metada
 }
 
 export default async function PaginaCmsRoute({ params }: Propriedades) {
-  const pagina = await buscar((await params).slug)
+  const slug = (await params).slug
+  if (slug.startsWith('servico-') || slug.startsWith('diferencial-')) {
+    const item = await buscarItemCatalogo(slug)
+    if (!item) notFound()
+    return <PaginaItemCatalogo item={item} />
+  }
+  const pagina = await buscar(slug)
   if (!pagina) notFound()
   return <PaginaPublicaCms pagina={pagina} />
 }

@@ -3,6 +3,8 @@ import type { EstiloCardHome, TipoDestinoCardHome } from './integracao/cards-hom
 
 /** Página na listagem da Gestão — sem o conteúdo, que pode ser longo. */
 export type PaginaCmsGestaoDTO = {
+  atendimento?: { tipo: 'faq'; ordem: number; naHome: boolean } | { tipo: 'contato'; visivel: boolean }
+  catalogo?: { tipo: 'servico' | 'diferencial'; ordem: number; destaque: boolean }
   id: string
   titulo: string
   slug: string

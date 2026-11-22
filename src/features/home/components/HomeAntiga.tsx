@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import type { CardHomePublicoDTO } from "@/features/cms/types";
 import ChatDemo from "./ChatDemo";
 import Banners from "./Banners";
@@ -11,10 +13,12 @@ import ServicesHub from "./ServicesHub";
  * "Resolva em 3 passos simples" saiu: o passo a passo agora é a demonstração
  * animada "Seu profissional, passo a passo" (`busca-demo/`).
  */
-export function HomeAntiga({ cardsServicos }: { cardsServicos: CardHomePublicoDTO[] }) {
+export function HomeAntiga({ cardsServicos, servicos, diferenciais }: { cardsServicos: CardHomePublicoDTO[]; servicos?: ReactNode; diferenciais?: ReactNode }) {
   return <>
     <ChatDemo />
+    {servicos}
     <Banners cards={cardsServicos} />
+    {diferenciais}
     <ServicesHub />
   </>;
 }

@@ -2,11 +2,12 @@
 
 import { Suspense } from 'react'
 import { usePathname } from 'next/navigation'
-import Footer from './Footer'
 import NavigationNext from './NavigationNext'
 import type { GrupoMenuPublico } from '@/features/cms/nucleo/lib/arvore-navegacao'
 
 type AppChromeProps = {
+  rodapeHome?: React.ReactNode
+  rodape: React.ReactNode
   children: React.ReactNode
   /** Menu do cabeçalho vindo do CMS (grupos em sequência, já em árvore). */
   navegacaoCabecalho?: GrupoMenuPublico[]
@@ -14,6 +15,8 @@ type AppChromeProps = {
 
 export function AppChrome({
   children,
+  rodape,
+  rodapeHome,
   navegacaoCabecalho = [],
 }: AppChromeProps) {
   const pathname = usePathname()
@@ -48,7 +51,7 @@ export function AppChrome({
         </Suspense>
       )}
       <main className="min-h-dvh bg-background">{children}</main>
-      {!estaNaAreaAdministrativa && <Footer />}
+      {!estaNaAreaAdministrativa && (pathname === '/' && rodapeHome ? rodapeHome : rodape)}
     </>
   )
 }

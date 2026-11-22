@@ -1,0 +1,20 @@
+'use client';
+import type { NoConteudo } from '@/features/cms/nucleo/conteudo/schema';
+import { type ItemCatalogo } from '../lib/schema';
+import { PUBLICOS_INICIAIS } from '../constants/publicos';
+import { CONTEUDOS_INICIAIS } from '../constants/conteudos-iniciais';
+/** Os campos pertencem ao documento já validado e auditado pelo CMS. */
+export function CamposCatalogoCms({ valor, alterar, desabilitado, aoEscolher }: {
+    aoEscolher: (item: ItemCatalogo) => void;
+    valor: NoConteudo;
+    alterar: (v: NoConteudo) => void;
+    desabilitado: boolean;
+}) {
+    // O servidor revalida o documento ao salvar. Não esconder o formulário quando
+    // um campo obrigatório fica vazio durante a digitação.
+    const item = valor.attrs?.catalogo as ItemCatalogo | undefined;
+    function salvar(novo: ItemCatalogo) { alterar({ ...valor, attrs: { catalogo: novo } }); }
+    const classe = 'min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm';
+    return <fieldset disabled={desabilitado} className="space-y-4 rounded-xl border border-border p-5"><legend className="px-2 font-semibold">Catálogo de serviços e diferenciais</legend><label className="block text-sm">Modelo inicial<select className={classe} value="" onChange={e => { const modelo = CONTEUDOS_INICIAIS.find(i => i.slug === e.target.value); if (modelo)
+        aoEscolher({ ...modelo, publico: PUBLICOS_INICIAIS[modelo.slug] }); }}><option value="">Escolha para adicionar ou substituir os campos</option>{CONTEUDOS_INICIAIS.map(i => <option key={i.slug} value={i.slug}>{i.titulo}</option>)}</select></label><p className="text-xs text-muted-foreground">Preencha o título no campo Título. O endereço é sugerido automaticamente. A ordem menor aparece primeiro; destaque controla a presença na Home. Modelos são opcionais e substituem os campos deste formulário.</p>{item && <><label className="block text-sm">Tipo<select disabled className={classe} value={item.tipo} onChange={e => salvar({ ...item, tipo: e.target.value as ItemCatalogo['tipo'] })}><option value="servico">Serviço</option><option value="diferencial">Diferencial</option></select></label>{(['descricao', 'categoria', 'introducao', 'publico'] as const).map(c => <label key={c} className="block text-sm">{{ titulo: 'Título do catálogo', descricao: 'Resumo', categoria: 'Categoria', introducao: 'Explicação do serviço', publico: 'Para quem é indicado' }[c]}<textarea className={classe} rows={c === 'introducao' ? 5 : 2} value={item[c] ?? ''} onChange={e => salvar({ ...item, [c]: e.target.value })}/></label>)}<label className="block text-sm">Ordem<input className={classe} type="number" min={0} max={100000} value={item.ordem} onChange={e => salvar({ ...item, ordem: Number(e.target.value) })}/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={item.destaque} onChange={e => salvar({ ...item, destaque: e.target.checked })}/>Destacar na Home</label><label className="block text-sm">Etapas (uma por linha)<textarea className={classe} rows={4} value={item.etapas.join('\n')} onChange={e => salvar({ ...item, etapas: e.target.value.split('\n') })}/></label><p className="text-sm font-semibold">Perguntas e respostas</p>{item.perguntas.map((p, i) => <div key={i} className="space-y-2"><label className="block text-sm">Pergunta {i + 1}<input className={classe} value={p.pergunta} onChange={e => salvar({ ...item, perguntas: item.perguntas.map((v, n) => n === i ? { ...v, pergunta: e.target.value } : v) })}/></label><label className="block text-sm">Resposta<textarea className={classe} value={p.resposta} onChange={e => salvar({ ...item, perguntas: item.perguntas.map((v, n) => n === i ? { ...v, resposta: e.target.value } : v) })}/></label><button type="button" className="text-sm text-destructive underline" onClick={() => salvar({ ...item, perguntas: item.perguntas.filter((_, n) => n !== i) })}>Remover pergunta</button></div>)}<button type="button" className="text-sm text-primary underline" onClick={() => salvar({ ...item, perguntas: [...item.perguntas, { pergunta: 'Nova pergunta', resposta: 'Informe a resposta.' }] })}>Adicionar pergunta</button></>}</fieldset>;
+}

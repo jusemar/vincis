@@ -1,4 +1,6 @@
-import { and, asc, count, desc, eq, ilike, inArray, ne, or, type SQL } from 'drizzle-orm'
+import { ehBlocoAtendimento, atendimentoPublicoSchema } from '@/features/suporte/schemas/conteudo-publico'
+import { itemCatalogoSchema } from '@/features/servicos/lib/schema'
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { cmsGruposNavegacao, cmsItensNavegacao, cmsPaginas } from '@/db/schema'
 import { exigirAdministradorCms } from '../integracao/autorizacao'
@@ -32,6 +34,8 @@ export async function listarPaginasCmsGestao(
 
   const filtros = schemasCms.listarPaginas.parse(entrada)
   const condicoes: SQL[] = []
+  if (filtros.secao === 'atendimento') condicoes.push(sql`${cmsPaginas.conteudo}->'attrs'->'atendimento' is not null`)
+  if (filtros.secao === 'catalogo') condicoes.push(sql`${cmsPaginas.conteudo}->'attrs'->'catalogo' is not null`)
   if (filtros.status) condicoes.push(eq(cmsPaginas.status, filtros.status))
   if (filtros.busca) {
     const termo = `%${escaparCuringas(filtros.busca)}%`
@@ -45,6 +49,8 @@ export async function listarPaginasCmsGestao(
       .select({
         id: cmsPaginas.id,
         titulo: cmsPaginas.titulo,
+        dadosAtendimento: sql<unknown>`${cmsPaginas.conteudo}->'attrs'->'atendimento'`,
+        dadosCatalogo: sql<unknown>`${cmsPaginas.conteudo}->'attrs'->'catalogo'`,
         slug: cmsPaginas.slug,
         status: cmsPaginas.status,
         tituloSeo: cmsPaginas.tituloSeo,
@@ -61,8 +67,16 @@ export async function listarPaginasCmsGestao(
   ])
 
   return {
-    itens: linhas.map((linha) => ({
+    itens: linhas.map(({ dadosCatalogo, dadosAtendimento, ...linha }) => ({
       ...linha,
+      atendimento: (() => {
+        const resultado = atendimentoPublicoSchema.safeParse(dadosAtendimento)
+        return resultado.success ? resultado.data.tipo === 'faq' ? { tipo: 'faq' as const, ordem: resultado.data.ordem, naHome: resultado.data.naHome } : { tipo: 'contato' as const, visivel: resultado.data.visivel } : undefined
+      })(),
+      catalogo: (() => {
+        const resultado = itemCatalogoSchema.safeParse(dadosCatalogo)
+        return resultado.success ? { tipo: resultado.data.tipo, ordem: resultado.data.ordem, destaque: resultado.data.destaque } : undefined
+      })(),
       status: linha.status as StatusPagina,
       publicadaEm: linha.publicadaEm?.toISOString() ?? null,
       updatedAt: linha.updatedAt.toISOString(),
@@ -173,5 +187,5 @@ export async function listarPaginasAssociaveisCmsGestao(): Promise<PaginaAssocia
     .where(ne(cmsPaginas.status, 'arquivada'))
     .orderBy(asc(cmsPaginas.titulo))
     .limit(500)
-  return linhas.map((linha) => ({ ...linha, status: linha.status as StatusPagina }))
+  return linhas.filter(linha => !ehBlocoAtendimento(linha.slug)).map((linha) => ({ ...linha, status: linha.status as StatusPagina }))
 }

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { listarCatalogo } from '@/features/servicos/queries/catalogo'
 import { listarPaginasPublicadasParaSitemap } from '@/features/cms/queries/publico'
 import {
   listarIndexaveisSemSlug,
@@ -59,7 +60,10 @@ export async function montarSitemap(): Promise<MetadataRoute.Sitemap> {
     lerFonte('conhecimento', listarArtigosParaSitemap),
   ])
 
+  const catalogo = await listarCatalogo()
   return [
+    { url: urlAbsoluta('/servicos-contabeis') },
+    ...catalogo.filter(i => !paginasCms.some(p => p.slug === i.slug)).map(i => ({ url: urlAbsoluta(`/${i.slug}`) })),
     ...ROTAS_INSTITUCIONAIS_INDEXAVEIS.map((caminho) => ({ url: urlAbsoluta(caminho) })),
     ...paginasCms.map(({ slug, atualizadaEm }) => ({
       url: urlAbsoluta(`/${slug}`),

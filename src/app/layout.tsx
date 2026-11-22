@@ -3,6 +3,8 @@ import { Providers } from "./providers";
 import { AppChrome } from "@/components/shared/AppChrome";
 import { listarMenuCabecalhoPublico } from "@/features/cms/queries/publico";
 import { montarMetadadosDoSite } from "@/features/seo";
+import Footer from "@/components/shared/Footer";
+import { obterAtendimentoPublico } from "@/features/suporte/queries/atendimento-publico";
 import "./globals.css";
 
 // metadataBase no domínio canônico, padrão sem "SaaS" e sem meta keywords.
@@ -29,9 +31,9 @@ export default async function RootLayout({
   // O menu do cabeçalho vem do CMS. `AppChrome` e `NavigationNext` são
   // componentes de cliente e não consultam banco: a leitura acontece aqui, no
   // servidor, em cache etiquetado (`cms-navegacao`), e não lança — na falha,
-  // ficam os links fixos. O rodapé é fixo no código (`features/institucional`),
-  // igual em todos os ambientes.
-  const navegacaoCabecalho = await listarMenuCabecalhoPublico();
+  // ficam os links fixos. A apresentação do contato vem do CMS no servidor;
+  // os links e os dados oficiais do rodapé continuam em `features/institucional`.
+  const [navegacaoCabecalho, atendimento] = await Promise.all([listarMenuCabecalhoPublico(), obterAtendimentoPublico()]);
 
   // `data-scroll-behavior="smooth"` declara ao Next que a rolagem suave do
   // `globals.css` é intencional. Sem o atributo o roteador avisa a cada
@@ -45,7 +47,7 @@ export default async function RootLayout({
     >
       <body className="antialiased">
         <Providers>
-          <AppChrome navegacaoCabecalho={navegacaoCabecalho}>
+          <AppChrome navegacaoCabecalho={navegacaoCabecalho} rodape={<Footer contato={atendimento.contato} />} rodapeHome={<Footer contato={null} />}>
             {children}
           </AppChrome>
         </Providers>

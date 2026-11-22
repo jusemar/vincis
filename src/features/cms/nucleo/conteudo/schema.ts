@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { atendimentoPublicoSchema } from '@/features/suporte/schemas/conteudo-publico'
+import { itemCatalogoSchema } from '@/features/servicos/lib/schema'
 import { LIMITES_CMS } from '../schemas/constantes'
 
 /**
@@ -61,7 +63,7 @@ export type NoConteudo = {
 
 const noConteudoSchema: z.ZodType<NoConteudo> = z.lazy(() =>
   z.discriminatedUnion('type', [
-    z.object({ type: z.literal('doc'), content: z.array(noConteudoSchema) }).strict(),
+    z.object({ type: z.literal('doc'), attrs: z.object({ catalogo: itemCatalogoSchema.optional(), atendimento: atendimentoPublicoSchema.optional() }).strict().refine(v => !(v.catalogo && v.atendimento), 'Escolha apenas um tipo de conteúdo.').optional(), content: z.array(noConteudoSchema) }).strict(),
     z
       .object({ type: z.literal('paragraph'), content: z.array(noConteudoSchema).optional() })
       .strict(),

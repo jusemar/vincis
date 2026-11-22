@@ -1,0 +1,14 @@
+import Link from 'next/link';
+import { filtrarCatalogo } from '../lib/filtrar-catalogo';
+import type { ItemCatalogo } from '../lib/schema';
+import { IconeCatalogo } from './IconeCatalogo';
+export function PaginaCatalogo({ itens, busca, categoria, pagina }: {
+    itens: ItemCatalogo[];
+    busca: string;
+    categoria: string;
+    pagina: number;
+}) {
+    const { categorias, filtrados, paginas, atual } = filtrarCatalogo(itens, busca, categoria, pagina);
+    const href = (p: number) => `/servicos-contabeis?${new URLSearchParams({ busca, categoria, pagina: String(p) })}`;
+    return <main className="mx-auto max-w-7xl px-4 pb-16 pt-32 sm:px-6"><nav aria-label="Caminho da página" className="mb-5 text-sm"><Link href="/" className="text-primary underline">Início</Link> / Serviços contábeis</nav><h1 className="text-3xl font-bold sm:text-4xl">Encontre sua solução contábil</h1><p className="mt-3 max-w-2xl text-muted-foreground">Explore serviços para empresas, MEIs e pessoas físicas. Atendimento online por profissionais independentes em todo o Brasil.</p><form action="/servicos-contabeis" className="my-7 flex flex-wrap items-end gap-3"><label className="flex flex-col gap-2 text-sm">Buscar serviço<input name="busca" defaultValue={busca} maxLength={160} className="min-h-11 rounded-lg border border-input bg-background px-3" placeholder="Ex.: abertura de empresa"/></label><label className="flex flex-col gap-2 text-sm">Categoria<select name="categoria" defaultValue={categoria} className="min-h-11 rounded-lg border border-input bg-background px-3"><option value="">Todas</option>{categorias.map(c => <option key={c}>{c}</option>)}</select></label><button className="min-h-11 rounded-lg bg-primary px-5 font-semibold text-primary-foreground">Pesquisar</button></form><p className="mb-4 text-sm text-muted-foreground">{filtrados.length} serviços encontrados</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{filtrados.slice((atual - 1) * 12, atual * 12).map(i => <Link key={i.slug} href={`/${i.slug}`} className="rounded-xl border border-border bg-card p-5 hover:border-primary"><span className="text-primary"><IconeCatalogo nome={i.icone}/></span><span className="mt-3 block text-xs text-muted-foreground">{i.categoria}</span><h2 className="mt-1 font-semibold">{i.titulo}</h2><p className="mt-2 text-sm text-muted-foreground">{i.descricao}</p><span className="mt-4 block text-sm text-primary">Conhecer serviço →</span></Link>)}</div>{!filtrados.length && <p className="py-8">Nenhum serviço encontrado. Tente outro termo ou categoria.</p>}<nav aria-label="Paginação" className="mt-6 flex items-center gap-5">{atual > 1 && <Link href={href(atual - 1)} className="text-primary underline">Anterior</Link>}<span className="text-sm">Página {atual} de {paginas}</span>{atual < paginas && <Link href={href(atual + 1)} className="text-primary underline">Próxima</Link>}</nav></main>;
+}

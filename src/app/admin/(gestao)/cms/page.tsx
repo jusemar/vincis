@@ -33,7 +33,7 @@ export default async function CmsRoute({ searchParams }: Propriedades) {
 
   const abaPedida = primeiro(parametros.aba)
   const aba: AbaCms =
-    abaPedida === 'rodape' || abaPedida === 'cabecalho' || abaPedida === 'cards' ? abaPedida : 'paginas'
+    abaPedida === 'atendimento' || abaPedida === 'catalogo' || abaPedida === 'rodape' || abaPedida === 'cabecalho' || abaPedida === 'cards' ? abaPedida : 'paginas'
   const status = statusPaginaSchema.safeParse(primeiro(parametros.status))
   const busca = primeiro(parametros.busca).slice(0, 180)
   const numeroPagina = Math.max(1, Number.parseInt(primeiro(parametros.pagina), 10) || 1)
@@ -47,10 +47,11 @@ export default async function CmsRoute({ searchParams }: Propriedades) {
           listarPaginasAssociaveisCmsGestao(),
           listarCardsHomeGestao(),
         ])
-      : aba === 'paginas'
+      : aba === 'paginas' || aba === 'catalogo' || aba === 'atendimento'
       ? [
           await listarPaginasCmsGestao({
             pagina: numeroPagina,
+            secao: aba === 'catalogo' || aba === 'atendimento' ? aba : undefined,
             porPagina: POR_PAGINA_GESTAO_CMS,
             busca: busca || undefined,
             status: status.success ? status.data : undefined,

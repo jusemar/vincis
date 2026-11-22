@@ -89,6 +89,7 @@ export function criarSchemasCms({ slugReservado }: { slugReservado: VerificadorS
       porPagina: z.coerce.number().int().min(1).max(LIMITES_CMS.porPagina).default(20),
       busca: z.string().trim().max(LIMITES_CMS.titulo).optional(),
       status: statusPaginaSchema.optional(),
+      secao: z.enum(['catalogo', 'atendimento']).optional(),
     }),
     criarGrupo: z.object(camposGrupo),
     // O local é fixado na criação: mudar de lugar levaria agrupadores ao rodapé.

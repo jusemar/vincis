@@ -34,6 +34,7 @@ export const ROTAS_RESERVADAS_VINCIS = [
   'profissional',
   'redefinir-senha',
   'suporte',
+  'servicos-contabeis',
   // public/
   'images',
   'temp',
