@@ -7,11 +7,13 @@ export function CentralVincis({ processando }: { processando: boolean }) {
   const metal = useId().replace(/:/g, "");
   return (
     <div className={`viva-hub viva-hub-holografico ${processando ? "viva-processando" : ""}`}>
-      <div className="viva-cenario-central" role="img" aria-label="Robô Vincis operando uma base holográfica">
+      {/* O texto alternativo vive na imagem da base (antes, num wrapper role="img"),
+          para buscadores e leitores de tela; o robô sobreposto é camada da mesma cena. */}
+      <div className="viva-cenario-central">
         <Image
           className="viva-base-oficial"
           src="/images/rede-vincis/base sem robo.webp"
-          alt=""
+          alt="Robô Vincis operando uma base holográfica"
           fill
           sizes="(max-width: 767px) 320px, 420px"
           priority

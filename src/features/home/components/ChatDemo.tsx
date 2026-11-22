@@ -464,14 +464,16 @@ export default function ChatDemo() {
         <div className="text-center mb-16">
           <div className="h-8 mb-6"></div>
          
-<motion.h2
+{/* H1 da Home (título principal da página). Era h2: o reset do Tailwind
+              iguala h1 e h2, e as classes abaixo definem toda a aparência. */}
+          <motion.h1
             className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6"
             initial={{ opacity: 0, y: 30 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             Orientação <span className="text-primary">contábil</span> e <span className="text-primary">jurídica</span> online
-          </motion.h2>
+          </motion.h1>
 
           <motion.p
             className="text-xl text-muted-foreground max-w-2xl mx-auto"

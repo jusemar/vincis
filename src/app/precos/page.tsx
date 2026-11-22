@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { PricingPage } from "@/features/precos";
+import { metadadosDaPaginaInstitucional } from "@/features/seo";
 import { PrecoIndisponivel } from "@/features/precos/components/PrecoIndisponivel";
 import { obterTabelaDaVitrine } from "@/features/precificacao/queries/obter-tabela-precificacao";
 import {
@@ -19,6 +21,8 @@ import { obterSessaoServidor } from "@/features/usuarios/lib/sessao-servidor";
  * navegador, sobre a tabela já entregue.
  */
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = metadadosDaPaginaInstitucional("/precos");
 
 /**
  * Falhar aqui não pode virar preço errado.

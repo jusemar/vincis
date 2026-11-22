@@ -4,11 +4,9 @@ import { HomeAntiga } from "@/features/home/components/HomeAntiga";
 import { DemonstracaoBuscaLazy } from "@/features/home/components/busca-demo/DemonstracaoBuscaLazy";
 import { listarCardsHomePublicos } from "@/features/cms/queries/cards-home";
 import { aplicarArtigosAosCards } from "@/features/conhecimento/queries/destaques-home";
+import { metadadosDaPaginaInstitucional } from "@/features/seo";
 
-export const metadata: Metadata = {
-  title: "Vincis | Orientação contábil e jurídica online",
-  description: "Conecte-se a contadores, advogados e profissionais da área na Vincis.",
-};
+export const metadata: Metadata = metadadosDaPaginaInstitucional("/");
 
 export default async function HomePage() {
   // Cards de serviço administrados no CMS (cache etiquetado, invalidado a cada

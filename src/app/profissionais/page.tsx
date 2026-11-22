@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import ProfessionalsPage from "@/features/profissionais/components/ProfessionalsPage";
+import { metadadosDaPaginaInstitucional } from "@/features/seo";
 import { lerAbrirOrcamento, lerAreaBusca } from "@/features/profissionais/constants/busca-url";
 import { listarLocalizacoesPublicas } from "@/features/profissionais/queries/localizacoes-publicas";
+
+// Canonical sem parâmetros: `?area=` e `?orcamento=` são a mesma busca.
+export const metadata: Metadata = metadadosDaPaginaInstitucional("/profissionais");
 
 /**
  * Busca pública de profissionais.

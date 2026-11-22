@@ -231,7 +231,8 @@ export default function HowItWorks() {
             <span className="text-sm text-muted-foreground">Processo Simples</span>
           </motion.div>
 
-          <motion.h2
+          {/* H1 da página (era h2; aparência definida só pelas classes). */}
+          <motion.h1
             className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6"
             initial={{ opacity: 0, y: 30 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
@@ -239,7 +240,7 @@ export default function HowItWorks() {
           >
             Como Funciona a{' '}
             <span className="text-gradient-gold">Vincis</span>
-          </motion.h2>
+          </motion.h1>
 
           <motion.p
             className="text-lg text-muted-foreground max-w-2xl mx-auto"

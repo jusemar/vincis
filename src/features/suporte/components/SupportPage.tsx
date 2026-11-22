@@ -145,6 +145,13 @@ const SupportPage = () => {
     <div className="min-h-dvh bg-background">
       {/* Content */}
       <section className="pt-32 pb-24">
+        {/*
+          A Central de Ajuda não tem título visível no desenho aprovado. Este H1
+          fica só para leitores de tela e buscadores (`sr-only` é absoluto e
+          recortado: não ocupa espaço nem muda o layout) e descreve exatamente
+          o que a página é.
+        */}
+        <h1 className="sr-only">Central de Ajuda da Vincis</h1>
         <div className="max-w-6xl mx-auto px-gutter">
           <div className="grid md:grid-cols-5 gap-8">
             {/* Left — Categories as accordions with questions inside */}

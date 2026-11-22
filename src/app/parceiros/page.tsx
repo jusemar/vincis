@@ -4,12 +4,10 @@ import { PaginaParceiros } from "@/features/parceiros";
 import { SLUG_REGRAS_DO_PROGRAMA } from "@/features/parceiros/constants/publico";
 import { obterNiveisPublicos } from "@/features/parceiros/lib/niveis";
 import { obterSituacaoNaPaginaPublica } from "@/features/parceiros/queries/situacao-publica";
+import { metadadosDaPaginaInstitucional } from "@/features/seo";
 
-export const metadata: Metadata = {
-  title: "Programa de Parceiros Indicadores | Vincis",
-  description:
-    "Indique a Vincis e receba comissão quando seus indicados contratarem planos contábeis ou serviços pela plataforma. Participação gratuita, níveis, simulador e regras do programa.",
-};
+// Mesmos título e descrição de antes, agora com canonical e Open Graph.
+export const metadata: Metadata = metadadosDaPaginaInstitucional("/parceiros");
 
 /**
  * Lida a cada visita, no servidor.
