@@ -10,133 +10,424 @@ interface ChatMessage {
   timestamp?: string;
 }
 
-const chatConversation: ChatMessage[] = [
+interface ChatConversation {
+  cliente: string;
+  mensagens: ChatMessage[];
+}
+
+// Cinco atendimentos exibidos em sequência no monitor; cada um com seu cliente.
+const chatConversations: ChatConversation[] = [
   {
-    id: '1',
-    sender: 'user',
-    text: 'Olá! Preciso de ajuda com a contabilidade da minha empresa.',
-    isTyping: true,
-    timestamp: '09:41',
+    cliente: 'Ana Souza',
+    mensagens: [
+      {
+        id: 'c1-1',
+        sender: 'user',
+        text: 'Boa tarde! Tenho uma empresa do Simples Nacional e estou procurando um novo contador. Quanto custa a contabilidade mensal?',
+        isTyping: true,
+        timestamp: '14:02',
+      },
+      {
+        id: 'c1-2',
+        sender: 'support',
+        text: 'Boa tarde, Ana! Tudo bem? Que bom ter você aqui! Você pode consultar os valores da contabilidade mensal no nosso menu Preços: https://vincis.com.br/precos.',
+        isTyping: true,
+        timestamp: '14:03',
+      },
+      {
+        id: 'c1-3',
+        sender: 'user',
+        text: 'Mas como faço para encontrar um contador?',
+        isTyping: true,
+        timestamp: '14:04',
+      },
+      {
+        id: 'c1-4',
+        sender: 'support',
+        text: 'Você pode acessar nosso menu Profissionais e enviar sua dúvida aos contadores disponíveis na plataforma. Se preferir, pode conhecer o perfil de cada profissional e conversar diretamente com aquele que mais lhe agradar.',
+        isTyping: true,
+        timestamp: '14:05',
+      },
+      {
+        id: 'c1-5',
+        sender: 'user',
+        text: 'E se eu não gostar do atendimento do contador que contratar?',
+        isTyping: true,
+        timestamp: '14:06',
+      },
+      {
+        id: 'c1-6',
+        sender: 'support',
+        text: 'Essa é uma das vantagens da Vincis, Ana! Você pode trocar de contador sem precisar sair da plataforma.',
+        isTyping: true,
+        timestamp: '14:07',
+      },
+      {
+        id: 'c1-7',
+        sender: 'support',
+        text: 'Por favor, leia esta página. Ela vai ajudar você a compreender melhor como funciona: https://vincis.com.br/diferencial-trocar-interno.',
+        isTyping: true,
+        timestamp: '14:07',
+      },
+      {
+        id: 'c1-8',
+        sender: 'support',
+        text: 'Qualquer dúvida, por favor, me chame. Será um prazer ajudar você!',
+        isTyping: true,
+        timestamp: '14:07',
+      },
+    ],
   },
   {
-    id: '2',
-    sender: 'support',
-    text: 'Olá! Bem-vindo à Vincis! 😊',
-    isTyping: true,
-    timestamp: '09:41',
+    cliente: 'Carlos Oliveira',
+    mensagens: [
+      {
+        id: 'c2-1',
+        sender: 'user',
+        text: 'Olá! Sou MEI e estou com algumas declarações atrasadas. Vocês conseguem me ajudar?',
+        isTyping: true,
+        timestamp: '09:15',
+      },
+      {
+        id: 'c2-2',
+        sender: 'support',
+        text: 'Olá, Carlos! Tudo bem com você? Claro que podemos ajudar! Temos profissionais que podem analisar a situação do seu MEI e orientar você sobre o que precisa ser regularizado.',
+        isTyping: true,
+        timestamp: '09:16',
+      },
+      {
+        id: 'c2-3',
+        sender: 'user',
+        text: 'Mas eu preciso contratar uma contabilidade mensal para resolver isso?',
+        isTyping: true,
+        timestamp: '09:17',
+      },
+      {
+        id: 'c2-4',
+        sender: 'support',
+        text: 'Não precisa, Carlos! Na Vincis você pode contratar apenas o serviço de que necessita, sem assumir uma mensalidade.',
+        isTyping: true,
+        timestamp: '09:18',
+      },
+      {
+        id: 'c2-5',
+        sender: 'support',
+        text: 'Temos uma página que explica um pouco mais sobre a regularização do MEI: https://vincis.com.br/servico-mei.',
+        isTyping: true,
+        timestamp: '09:18',
+      },
+      {
+        id: 'c2-6',
+        sender: 'user',
+        text: 'Legal! E como faço para conversar com alguém?',
+        isTyping: true,
+        timestamp: '09:19',
+      },
+      {
+        id: 'c2-7',
+        sender: 'support',
+        text: 'No menu Profissionais, você pode enviar sua dúvida aos profissionais da categoria desejada ou conversar diretamente com um profissional específico. Assim, poderá explicar sua situação e avaliar as propostas que receber.',
+        isTyping: true,
+        timestamp: '09:20',
+      },
+      {
+        id: 'c2-8',
+        sender: 'user',
+        text: 'Entendi. Muito obrigado pela atenção!',
+        isTyping: true,
+        timestamp: '09:21',
+      },
+      {
+        id: 'c2-9',
+        sender: 'support',
+        text: 'Eu que agradeço, Carlos! Espero que consiga resolver tudo. Se precisar de mais alguma orientação, estou à disposição!',
+        isTyping: true,
+        timestamp: '09:22',
+      },
+    ],
   },
   {
-    id: '3',
-    sender: 'support',
-    text: 'Claro! Qual o regime tributário da sua empresa? MEI, Simples Nacional ou Lucro Presumido?',
-    isTyping: true,
-    timestamp: '09:42',
+    cliente: 'Mariana Costa',
+    mensagens: [
+      {
+        id: 'c3-1',
+        sender: 'user',
+        text: 'Olá! Preciso de um advogado para analisar um contrato antes de assinar. Vocês oferecem esse serviço?',
+        isTyping: true,
+        timestamp: '10:30',
+      },
+      {
+        id: 'c3-2',
+        sender: 'support',
+        text: 'Olá, Mariana! Tudo bem? Na Vincis temos advogados que podem auxiliar você nesse tipo de situação. É muito importante esclarecer suas dúvidas antes de assinar um contrato.',
+        isTyping: true,
+        timestamp: '10:31',
+      },
+      {
+        id: 'c3-3',
+        sender: 'user',
+        text: 'Como faço para conversar com um advogado?',
+        isTyping: true,
+        timestamp: '10:32',
+      },
+      {
+        id: 'c3-4',
+        sender: 'support',
+        text: 'Você pode acessar o menu Profissionais e selecionar a categoria Advogado. Lá, poderá enviar sua dúvida aos advogados da plataforma ou, se preferir, escolher um profissional específico após conhecer seu perfil.',
+        isTyping: true,
+        timestamp: '10:33',
+      },
+      {
+        id: 'c3-5',
+        sender: 'user',
+        text: 'Posso marcar uma consulta online com ele?',
+        isTyping: true,
+        timestamp: '10:34',
+      },
+      {
+        id: 'c3-6',
+        sender: 'support',
+        text: 'Sim, Mariana! Você também pode consultar a disponibilidade de agendamento no perfil do advogado. A escolha do profissional é sempre sua.',
+        isTyping: true,
+        timestamp: '10:35',
+      },
+      {
+        id: 'c3-7',
+        sender: 'user',
+        text: 'Ótimo! Vou dar uma olhada.',
+        isTyping: true,
+        timestamp: '10:36',
+      },
+      {
+        id: 'c3-8',
+        sender: 'support',
+        text: 'Fique à vontade, Mariana! Se tiver alguma dificuldade ou precisar de ajuda para utilizar a plataforma, pode me chamar, viu?',
+        isTyping: true,
+        timestamp: '10:37',
+      },
+    ],
   },
   {
-    id: '4',
-    sender: 'user',
-    text: 'É Simples Nacional. Quanto custa o plano mensal?',
-    isTyping: true,
-    timestamp: '09:43',
+    cliente: 'Ricardo Almeida',
+    mensagens: [
+      {
+        id: 'c4-1',
+        sender: 'user',
+        text: 'Boa tarde! Estou pensando em abrir uma empresa, mas não entendo muito dessas questões de impostos e documentação.',
+        isTyping: true,
+        timestamp: '15:20',
+      },
+      {
+        id: 'c4-2',
+        sender: 'support',
+        text: 'Boa tarde, Ricardo! Que notícia boa! Parabéns pela iniciativa de empreender.',
+        isTyping: true,
+        timestamp: '15:21',
+      },
+      {
+        id: 'c4-3',
+        sender: 'support',
+        text: 'Um contador poderá ajudar você a entender qual tipo de empresa é mais adequado para sua atividade, além de orientar sobre documentação, impostos e custos.',
+        isTyping: true,
+        timestamp: '15:21',
+      },
+      {
+        id: 'c4-4',
+        sender: 'user',
+        text: 'Moro no interior de São Paulo. Tem algum problema?',
+        isTyping: true,
+        timestamp: '15:22',
+      },
+      {
+        id: 'c4-5',
+        sender: 'support',
+        text: 'Nenhum problema, Ricardo! A Vincis conecta você a profissionais que oferecem atendimento online em todo o Brasil.',
+        isTyping: true,
+        timestamp: '15:23',
+      },
+      {
+        id: 'c4-6',
+        sender: 'support',
+        text: 'Temos uma página sobre abertura de empresas que acredito que será bastante útil para você: https://vincis.com.br/servico-abertura.',
+        isTyping: true,
+        timestamp: '15:23',
+      },
+      {
+        id: 'c4-7',
+        sender: 'user',
+        text: 'E posso conversar com mais de um contador antes de decidir?',
+        isTyping: true,
+        timestamp: '15:24',
+      },
+      {
+        id: 'c4-8',
+        sender: 'support',
+        text: 'Com certeza! Você pode enviar sua dúvida aos contadores da plataforma, conversar com diferentes profissionais e escolher aquele com quem se sentir mais confortável.',
+        isTyping: true,
+        timestamp: '15:25',
+      },
+      {
+        id: 'c4-9',
+        sender: 'user',
+        text: 'Muito bom! Obrigado.',
+        isTyping: true,
+        timestamp: '15:26',
+      },
+      {
+        id: 'c4-10',
+        sender: 'support',
+        text: 'Por nada, Ricardo! Desejo muito sucesso nessa nova etapa. Conte conosco sempre que precisar!',
+        isTyping: true,
+        timestamp: '15:27',
+      },
+    ],
   },
   {
-    id: '5',
-    sender: 'support',
-    text: 'Perfeito! Para Simples Nacional temos o plano Business por R$ 399/mês.',
-    isTyping: true,
-    timestamp: '09:43',
-  },
-  {
-    id: '6',
-    sender: 'support',
-    text: 'Inclui: folha de pagamento, obrigações acessórias, relatórios mensais e suporte 24/7! 📊',
-    isTyping: true,
-    timestamp: '09:44',
-  },
-  {
-    id: '7',
-    sender: 'user',
-    text: 'E se eu precisar de um advogado também?',
-    isTyping: true,
-    timestamp: '09:45',
-  },
-  {
-    id: '8',
-    sender: 'support',
-    text: 'Temos o Pacote Empresarial Completo! 🎯',
-    isTyping: true,
-    timestamp: '09:45',
-  },
-  {
-    id: '9',
-    sender: 'support',
-    text: 'Contabilidade + Assistência Jurídica por apenas R$ 298/mês (economia de R$ 200)!',
-    isTyping: true,
-    timestamp: '09:46',
-  },
-  {
-    id: '10',
-    sender: 'support',
-    text: 'Quer que eu conecte você com um especialista agora? ⚡',
-    isTyping: true,
-    timestamp: '09:46',
+    cliente: 'Fernanda Lima',
+    mensagens: [
+      {
+        id: 'c5-1',
+        sender: 'user',
+        text: 'Olá, boa tarde! Abri meu MEI recentemente e um cliente está me pedindo uma nota fiscal, mas não sei como emitir. Vocês podem me ajudar?',
+        isTyping: true,
+        timestamp: '16:05',
+      },
+      {
+        id: 'c5-2',
+        sender: 'support',
+        text: 'Boa tarde, Fernanda! Tudo bem? Claro que podemos ajudar! Você precisa emitir uma nota fiscal de venda de produtos ou de prestação de serviços?',
+        isTyping: true,
+        timestamp: '16:06',
+      },
+      {
+        id: 'c5-3',
+        sender: 'user',
+        text: 'De venda de produtos. Nunca emiti uma nota fiscal e nem sei por onde começar.',
+        isTyping: true,
+        timestamp: '16:07',
+      },
+      {
+        id: 'c5-4',
+        sender: 'support',
+        text: 'Entendi, Fernanda! Os procedimentos para emissão de notas fiscais de produtos podem variar de acordo com o estado onde sua empresa está registrada.',
+        isTyping: true,
+        timestamp: '16:08',
+      },
+      {
+        id: 'c5-5',
+        sender: 'support',
+        text: 'Para essa situação, sugiro que você procure um assistente contábil com experiência em emissão de notas fiscais. Ele poderá orientar você sobre os primeiros passos, os cadastros necessários e como realizar a emissão.',
+        isTyping: true,
+        timestamp: '16:08',
+      },
+      {
+        id: 'c5-6',
+        sender: 'user',
+        text: 'Ele pode me ensinar a emitir para que eu consiga fazer sozinha depois?',
+        isTyping: true,
+        timestamp: '16:09',
+      },
+      {
+        id: 'c5-7',
+        sender: 'support',
+        text: 'Sim! Você pode contratar um atendimento específico para aprender a emitir suas notas fiscais e esclarecer suas dúvidas durante o processo.',
+        isTyping: true,
+        timestamp: '16:10',
+      },
+      {
+        id: 'c5-8',
+        sender: 'user',
+        text: 'Preciso pagar alguma mensalidade para ter esse atendimento?',
+        isTyping: true,
+        timestamp: '16:11',
+      },
+      {
+        id: 'c5-9',
+        sender: 'support',
+        text: 'Não precisa, Fernanda! Você pode contratar somente esse serviço, sem compromisso mensal. Essa é uma das vantagens da Vincis.',
+        isTyping: true,
+        timestamp: '16:12',
+      },
+      {
+        id: 'c5-10',
+        sender: 'user',
+        text: 'Que bom! Como encontro esse profissional?',
+        isTyping: true,
+        timestamp: '16:13',
+      },
+      {
+        id: 'c5-11',
+        sender: 'support',
+        text: 'Você pode acessar o menu Profissionais, selecionar a categoria Assistente Contábil e enviar sua dúvida aos profissionais dessa categoria. Se preferir, pode analisar os perfis e conversar diretamente com um especialista em emissão de notas fiscais.',
+        isTyping: true,
+        timestamp: '16:14',
+      },
+      {
+        id: 'c5-12',
+        sender: 'support',
+        text: 'Vou deixar o endereço para facilitar: https://vincis.com.br/profissionais',
+        isTyping: true,
+        timestamp: '16:14',
+      },
+      {
+        id: 'c5-13',
+        sender: 'user',
+        text: 'Muito obrigada pela atenção! Vou procurar um profissional agora.',
+        isTyping: true,
+        timestamp: '16:15',
+      },
+      {
+        id: 'c5-14',
+        sender: 'support',
+        text: 'Por nada, Fernanda! Fico feliz em poder ajudar. Desejo muito sucesso com sua empresa e, sempre que precisar, pode me chamar, viu? 😊',
+        isTyping: true,
+        timestamp: '16:16',
+      },
+    ],
   },
 ];
 
-const TypingText = ({ text, onComplete, speed = 40, isUser = false }: { text: string; onComplete: () => void; speed?: number; isUser?: boolean }) => {
+const TypingText = ({ text, onComplete, speed = 40, isPaused = false }: { text: string; onComplete: () => void; speed?: number; isPaused?: boolean }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Garante um único aviso de conclusão, mesmo se o componente renderizar de novo.
+  const completedRef = useRef(false);
 
   useEffect(() => {
+    // Pausado: nenhum temporizador fica ativo; ao retomar, segue do mesmo caractere.
+    if (isPaused) return;
     if (currentIndex < text.length) {
       const timer = setTimeout(() => {
         setCurrentIndex(prev => prev + 1);
       }, speed);
       return () => clearTimeout(timer);
-    } else {
+    } else if (!completedRef.current) {
+      completedRef.current = true;
       onComplete();
     }
-  }, [currentIndex, text, speed, onComplete]);
+  }, [currentIndex, text, speed, onComplete, isPaused]);
 
   return (
-    <span className={isUser ? 'text-primary-foreground dark:text-white font-medium' : 'text-primary font-medium'}>
+    // Sem classes próprias: herda do balão a mesma tipografia e cor da mensagem
+    // concluída, nos dois temas. Só as letras progressivas e o cursor mudam.
+    <span>
       {text.slice(0, currentIndex)}
-      {currentIndex < text.length && <span className="animate-pulse">|</span>}
+      {currentIndex < text.length && (
+        <span className="animate-pulse" style={{ animationPlayState: isPaused ? 'paused' : 'running' }}>|</span>
+      )}
     </span>
   );
 };
 
 // 3D Notebook Component com tela maior
 const Notebook3D = ({ children }: { children: React.ReactNode }) => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
-    const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-    setMousePosition({ x: x * 15, y: y * -10 });
-  };
-
-  const handleMouseLeave = () => {
-    setMousePosition({ x: 0, y: 0 });
-  };
-
+  // Monitor estático: a inclinação que seguia o mouse foi removida.
   return (
     <div 
-      ref={containerRef}
       className="relative w-full max-w-4xl mx-auto perspective-1500"
       style={{ perspective: '1500px' }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
     >
       <motion.div
         className="relative"
-        animate={{
-          rotateX: mousePosition.y,
-          rotateY: mousePosition.x,
-        }}
-        transition={{ type: 'spring', stiffness: 100, damping: 20 }}
         style={{ transformStyle: 'preserve-3d' }}
       >
         {/* Notebook Base - Tamanho aumentado */}
@@ -182,46 +473,40 @@ const Notebook3D = ({ children }: { children: React.ReactNode }) => {
 // Chat Interface
 const ChatInterface = ({ 
   messages, 
+  userName,
   currentMessageIndex, 
+  isTypingActive,
+  isWaitingToType,
   onTypingComplete,
   isPaused,
   onTogglePause,
   onRestart
 }: { 
   messages: ChatMessage[]; 
+  userName: string;
   currentMessageIndex: number;
+  isTypingActive: boolean;
+  isWaitingToType: boolean;
   onTypingComplete: () => void;
   isPaused: boolean;
   onTogglePause: () => void;
   onRestart: () => void;
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [userName] = useState('Ana Souza');
   const [companyName] = useState('Vincis');
-  const [typingStates, setTypingStates] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [currentMessageIndex, typingStates]);
+  }, [currentMessageIndex, isTypingActive, isWaitingToType]);
 
-  const visibleMessages = messages.slice(0, currentMessageIndex + 1);
   const currentMessage = messages[currentMessageIndex];
-  
-  // Quando uma mensagem com isTyping começa, ativa o estado
-  useEffect(() => {
-    if (currentMessage?.isTyping && !typingStates[currentMessage.id]) {
-      // Fluxo de digitação original: marca a mensagem corrente ao avançar.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTypingStates(prev => ({ ...prev, [currentMessage.id]: true }));
-    }
-  }, [currentMessage, typingStates]);
-
-  const handleTypingCompleteForMessage = (messageId: string) => {
-    setTypingStates(prev => ({ ...prev, [messageId]: false }));
-    onTypingComplete();
-  };
+  // A mensagem corrente só entra no chat quando as letras começam a aparecer;
+  // antes disso, apenas o indicador "está digitando" do remetente é exibido.
+  const visibleMessages = messages.slice(0, currentMessageIndex + (isTypingActive ? 1 : 0));
+  const showTypingIndicator = Boolean(currentMessage?.isTyping) && isWaitingToType;
+  const indicatorAnimation = { animationPlayState: isPaused ? 'paused' : 'running' } as const;
 
   return (
     <div className="flex flex-col h-full">
@@ -276,9 +561,9 @@ const ChatInterface = ({
         style={{ scrollBehavior: 'smooth' }}
       >
         {visibleMessages.map((msg, index) => {
-          const isMessageTyping = typingStates[msg.id] && msg.isTyping;
-          // Velocidade de digitação: cliente mais lento (55ms), empresa mais rápido (45ms)
-          const typingSpeed = msg.sender === 'user' ? 55 : 45;
+          const isMessageTyping = isTypingActive && msg.isTyping;
+          // Velocidade de digitação: cliente mais lento (75ms), empresa mais rápido (65ms)
+          const typingSpeed = msg.sender === 'user' ? 75 : 65;
           
           return (
             <motion.div
@@ -312,13 +597,14 @@ const ChatInterface = ({
                   <p className="text-xs font-semibold mb-1.5 opacity-70">
                     {msg.sender === 'user' ? userName : companyName}
                   </p>
-                  <p className="text-base leading-relaxed">
+                  {/* URLs longas das conversas quebram dentro do balão no mobile. */}
+                  <p className="text-base leading-relaxed [overflow-wrap:anywhere]">
                     {index === currentMessageIndex && isMessageTyping ? (
                       <TypingText 
                         text={msg.text} 
-                        onComplete={() => handleTypingCompleteForMessage(msg.id)}
+                        onComplete={onTypingComplete}
                         speed={typingSpeed}
-                        isUser={msg.sender === 'user'}
+                        isPaused={isPaused}
                       />
                     ) : (
                       msg.text
@@ -339,7 +625,7 @@ const ChatInterface = ({
         })}
 
         {/* Typing Indicator */}
-        {currentMessage?.isTyping && typingStates[currentMessage.id] && (
+        {showTypingIndicator && currentMessage && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -359,9 +645,9 @@ const ChatInterface = ({
                 <span className="text-sm text-muted-foreground">
                   {currentMessage.sender === 'user' ? userName : companyName} está digitando
                 </span>
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms', ...indicatorAnimation }} />
+                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms', ...indicatorAnimation }} />
+                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms', ...indicatorAnimation }} />
               </div>
             </div>
           </motion.div>
@@ -396,10 +682,15 @@ const ChatInterface = ({
 export default function ChatDemo() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
+  const [conversationIndex, setConversationIndex] = useState(0);
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [isTypingActive, setIsTypingActive] = useState(false);
+  // Incrementado no "Reproduzir novamente" para descartar tempo restante de etapas antigas.
+  const [rodada, setRodada] = useState(0);
+  // Tempo que faltava no temporizador da etapa interrompida pela pausa.
+  const restanteRef = useRef<{ etapa: string; ms: number } | null>(null);
 
   // Start animation when in view
   useEffect(() => {
@@ -412,24 +703,40 @@ export default function ChatDemo() {
 
   // Auto-advance conversation
   useEffect(() => {
+    // Pausado: nenhum temporizador fica ativo, inclusive o da troca de conversa.
     if (!hasStarted || isPaused) return;
-
-    const currentMessage = chatConversation[currentMessageIndex];
-    
-    if (!currentMessage) {
-      return;
-    }
-
     // Se está em modo de digitação, não avança até completar
     if (isTypingActive) return;
 
+    const currentMessage = chatConversations[conversationIndex].mensagens[currentMessageIndex];
+    const etapa = `${rodada}-${conversationIndex}-${currentMessageIndex}`;
+
+    // Fim do atendimento: após uma pausa de leitura, o monitor passa ao próximo cliente.
     // Delay natural antes de começar a digitar (simulando tempo de resposta)
-    const delay = currentMessage.sender === 'user' ? 1500 : 800;
+    const duracaoTotal = !currentMessage ? 4000 : currentMessage.sender === 'user' ? 1500 : 800;
+    const avancar = !currentMessage
+      ? () => {
+          setConversationIndex(prev => (prev + 1) % chatConversations.length);
+          setCurrentMessageIndex(0);
+        }
+      : () => setIsTypingActive(true);
+
+    // Retomada após pausa: usa somente o tempo que faltava nesta mesma etapa.
+    const duracao = restanteRef.current?.etapa === etapa ? restanteRef.current.ms : duracaoTotal;
+    restanteRef.current = null;
+    const inicio = Date.now();
+    let disparou = false;
     const timeout = setTimeout(() => {
-      setIsTypingActive(true);
-    }, delay);
-    return () => clearTimeout(timeout);
-  }, [currentMessageIndex, hasStarted, isPaused, isTypingActive]);
+      disparou = true;
+      avancar();
+    }, duracao);
+    return () => {
+      clearTimeout(timeout);
+      if (!disparou) {
+        restanteRef.current = { etapa, ms: Math.max(0, duracao - (Date.now() - inicio)) };
+      }
+    };
+  }, [conversationIndex, currentMessageIndex, hasStarted, isPaused, isTypingActive, rodada]);
 
   const handleTypingComplete = () => {
     setIsTypingActive(false);
@@ -437,9 +744,11 @@ export default function ChatDemo() {
   };
 
   const restartConversation = () => {
+    setConversationIndex(0);
     setCurrentMessageIndex(0);
     setIsPaused(false);
     setIsTypingActive(false);
+    setRodada(prev => prev + 1);
   };
 
   const togglePause = () => {
@@ -495,8 +804,11 @@ export default function ChatDemo() {
         >
           <Notebook3D>
             <ChatInterface 
-              messages={chatConversation}
+              messages={chatConversations[conversationIndex].mensagens}
+              userName={chatConversations[conversationIndex].cliente}
               currentMessageIndex={currentMessageIndex}
+              isTypingActive={isTypingActive}
+              isWaitingToType={hasStarted && !isTypingActive}
               onTypingComplete={handleTypingComplete}
               isPaused={isPaused}
               onTogglePause={togglePause}
