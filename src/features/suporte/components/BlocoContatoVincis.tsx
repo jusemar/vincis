@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { CONTATO_OFICIAL_JAAA } from '../lib/canal-suporte'
+import { ATENDIMENTO_VINCIS_JAAA } from '../lib/canal-suporte'
 import type { BlocoContato } from '../schemas/conteudo-publico'
 
 /** Apresentação ilustrativa; o destino e a abertura do contato oficial permanecem intactos. */
@@ -18,7 +18,7 @@ export function BlocoContatoVincis({ conteudo }: { conteudo: BlocoContato }) {
           <h2 id="titulo-contato-vincis" className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{conteudo.titulo}</h2>
           <p className="mt-2 text-sm leading-6 text-foreground/80">{conteudo.texto}</p>
         </div>
-        <a href={CONTATO_OFICIAL_JAAA.href} target="_blank" rel="noopener noreferrer" aria-label={`${conteudo.botao} (abre em outra aba)`} className="mt-4 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-center text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+        <a href={ATENDIMENTO_VINCIS_JAAA.href} target="_blank" rel="noopener noreferrer" aria-label={`${conteudo.botao} (abre em outra aba)`} className="mt-4 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-center text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
             {conteudo.botao}<ArrowRight aria-hidden className="size-4 shrink-0" />
         </a>
       </div>

@@ -5,7 +5,6 @@ import { db } from '@/db/connection'
 import {
   atendimentoLeituras,
   clientes,
-  contratacoesServico,
   eventosAuditoria,
   notificacoes,
   oportunidadeContrapropostas,

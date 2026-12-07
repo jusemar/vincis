@@ -63,6 +63,17 @@ export const CONTATO_OFICIAL_JAAA = {
   fotoSrc: '/images/contato/junior-jaaa.webp',
 } as const
 
+/**
+ * Destino do botão do banner "Você tem dúvidas?" (BlocoContatoVincis): a conta
+ * de atendimento da Vincis no Jaaa. Separado de `CONTATO_OFICIAL_JAAA` (chip do
+ * Junior no rodapé e na página Contato), que continua em @junior. O CMS edita
+ * só textos e imagem do banner; o destino fica aqui, no código.
+ */
+export const ATENDIMENTO_VINCIS_JAAA = {
+  nomeUsuario: 'suporte_vincis',
+  href: linkConversaJaaa('suporte_vincis'),
+} as const
+
 /** Canal para falar com um integrante da equipe Vincis (autor de artigo, por exemplo). */
 export function canalSuporteDoAtendente(atendenteId: string): CanalSuporte {
   for (const provedor of PROVEDORES_CONVERSA) {
