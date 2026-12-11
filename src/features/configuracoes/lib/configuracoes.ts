@@ -25,6 +25,18 @@ export const CHAVE_PRECIFICACAO_FUNCIONARIOS_PADRAO =
   'precificacao_funcionarios_padrao' as const
 
 /**
+ * Valor mensal da folha de cada empregado do MEI, na rotina contábil.
+ *
+ * O MEI não tem os "2 funcionários inclusos" do ME/EPP: o enquadramento admite
+ * um empregado, e processar a folha dele é trabalho cobrado desde o primeiro.
+ * Por isso é um número próprio, e não a faixa de excedentes. Zero (o padrão,
+ * quando a chave não existe) mantém a regra anterior — o MEI segue a mesma
+ * faixa de excedentes das demais empresas.
+ */
+export const CHAVE_PRECIFICACAO_FOLHA_MEI =
+  'precificacao_folha_mei_centavos' as const
+
+/**
  * Prazo padrão da atribuição de parceiro, em dias.
  *
  * Vale para todo serviço que a Gestão ainda não configurou individualmente —
@@ -55,6 +67,16 @@ export const CONFIGURACOES = {
     padrao: 3,
     minimo: 0,
     maximo: 200,
+  },
+  [CHAVE_PRECIFICACAO_FOLHA_MEI]: {
+    rotulo: 'Folha do empregado do MEI',
+    ajuda:
+      'Valor mensal, em centavos, por empregado registrado de um MEI na rotina contábil. 0 desliga a regra e o MEI segue a faixa de funcionários excedentes.',
+    unidade: 'centavos',
+    /** Ausente = regra anterior. O valor vigente fica no banco. */
+    padrao: 0,
+    minimo: 0,
+    maximo: 10000000,
   },
   [CHAVE_PRAZO_PARCEIRO]: {
     rotulo: 'Prazo padrão da indicação de parceiro',

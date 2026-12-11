@@ -150,6 +150,11 @@ export const ParametrosPrecificacaoSchema = z.object({
   /** Múltiplo do arredondamento final, em centavos. 500 = R$ 5. */
   arredondamentoCentavos: z.number().int().min(1).max(100_000),
   funcionariosPadrao: z.number().int().min(0).max(200),
+  /**
+   * Folha de cada empregado do MEI na rotina contábil, em centavos. 0 = sem
+   * regra própria: o MEI segue a faixa de excedentes, como antes.
+   */
+  folhaMeiCentavos: z.number().int().min(0).max(10_000_000),
 })
 
 export const TabelaPrecificacaoSchema = z.object({

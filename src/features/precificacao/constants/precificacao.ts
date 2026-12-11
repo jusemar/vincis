@@ -65,3 +65,25 @@ export type SelecaoDimensao = (typeof SELECOES_DIMENSAO)[number]
  */
 export const CHAVE_ARREDONDAMENTO = 'precificacao_arredondamento_centavos' as const
 export const CHAVE_FUNCIONARIOS_PADRAO = 'precificacao_funcionarios_padrao' as const
+
+/**
+ * O regime cuja folha é cobrada desde o primeiro empregado, na rotina contábil.
+ *
+ * O valor vem da configuração (`precificacao_folha_mei_centavos`); aqui fica
+ * só o conceito — qual opção de regime ele identifica.
+ */
+export const REGIME_MEI = 'mei' as const
+
+/**
+ * Adicionais que uma resposta do configurador já inclui.
+ *
+ * Quem escolhe o atendimento prioritário já paga pela prioridade no fator da
+ * dimensão; cobrar também o adicional "Suporte prioritário" seria cobrar duas
+ * vezes o mesmo benefício. Com a resposta marcada, o motor não cobra o
+ * adicional e a vitrine o mostra como incluído.
+ */
+export const ADICIONAIS_INCLUIDOS_EM_OPCOES: Readonly<
+  Record<string, readonly { dimensao: DimensaoPrecificacaoCodigo; opcao: string }[]>
+> = {
+  suporte_prioritario: [{ dimensao: 'atendimento', opcao: 'prioritario' }],
+}

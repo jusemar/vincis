@@ -12,6 +12,7 @@ import {
 } from '@/db/schema'
 import {
   CHAVE_PRECIFICACAO_ARREDONDAMENTO,
+  CHAVE_PRECIFICACAO_FOLHA_MEI,
   CHAVE_PRECIFICACAO_FUNCIONARIOS_PADRAO,
   lerNumero,
 } from '@/features/configuracoes/lib/configuracoes'
@@ -57,6 +58,7 @@ export async function obterTabelaPrecificacao(
     descontos,
     arredondamento,
     funcionariosPadrao,
+    folhaMei,
   ] = await Promise.all([
     executor.select().from(precificacaoServicos).orderBy(asc(precificacaoServicos.ordem)),
     // A ordenação de cada leitura termina numa chave única.
@@ -99,6 +101,7 @@ export async function obterTabelaPrecificacao(
       .orderBy(asc(precificacaoDescontos.ordem), asc(precificacaoDescontos.codigo)),
     lerParametro(executor, CHAVE_PRECIFICACAO_ARREDONDAMENTO),
     lerParametro(executor, CHAVE_PRECIFICACAO_FUNCIONARIOS_PADRAO),
+    lerParametro(executor, CHAVE_PRECIFICACAO_FOLHA_MEI),
   ])
 
   const tabela = TabelaPrecificacaoSchema.parse({
@@ -120,6 +123,7 @@ export async function obterTabelaPrecificacao(
         CHAVE_PRECIFICACAO_FUNCIONARIOS_PADRAO,
         funcionariosPadrao,
       ),
+      folhaMeiCentavos: lerNumero(CHAVE_PRECIFICACAO_FOLHA_MEI, folhaMei),
     },
   })
 

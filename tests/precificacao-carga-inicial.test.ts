@@ -150,6 +150,7 @@ describe('carga inicial da precificação', () => {
     expect(tabela.parametros).toEqual({
       arredondamentoCentavos: 500,
       funcionariosPadrao: 3,
+      folhaMeiCentavos: 0,
     })
   })
 

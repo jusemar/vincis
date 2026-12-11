@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { adicionalIncluidoNasRespostas } from "@/features/precificacao/lib/motor";
 import { respostasIniciais } from "@/features/precificacao/lib/respostas";
 import type {
   RespostasPrecificacao,
@@ -153,6 +154,9 @@ export function Configurador({
         <Campo label="Personalize com adicionais">
           <CampoAdicionais
             adicionais={tabela.adicionais.filter((a) => a.ativo)}
+            incluidos={tabela.adicionais
+              .filter((a) => adicionalIncluidoNasRespostas(a.codigo, respostas))
+              .map((a) => a.codigo)}
             value={respostas.adicionais}
             onChange={(v) => set("adicionais", v)}
           />

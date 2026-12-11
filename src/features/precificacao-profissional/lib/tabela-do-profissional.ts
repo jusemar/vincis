@@ -136,6 +136,9 @@ export function tabelaDoProfissional(
         informa a quantidade e o acréscimo aparece na hora.
       */
       funcionariosPadrao: 0,
+      // A regra de folha do MEI é da tabela da Vincis. A do Profissional cobra
+      // funcionários só pela faixa que ele mesmo precificou — 0 desliga.
+      folhaMeiCentavos: 0,
     },
   }
 }

@@ -7,6 +7,10 @@ import {
   type ValorExato,
 } from './aritmetica'
 import { erroPrecificacao } from './erros'
+import {
+  ADICIONAIS_INCLUIDOS_EM_OPCOES,
+  REGIME_MEI,
+} from '../constants/precificacao'
 import type {
   FaixaPrecificacao,
   RespostasPrecificacao,
@@ -33,7 +37,7 @@ import type {
  *
  * ```
  * preço-base do grupo × multiplicador do serviço → arredondado
- *   + funcionários excedentes
+ *   + funcionários excedentes (no MEI contábil com folha configurada, todos)
  *   + faixa de notas fiscais (só quando quem emite é a Vincis)
  *   + faixa de faturamento
  *   × fatores das dimensões que valem para o grupo
@@ -149,12 +153,23 @@ function precoSimples(
       `Quantidade de funcionários inválida: ${funcionarios}.`,
     )
   }
-  const faixaFuncionarios = faixaPorQuantidade(
-    tabela,
-    grupo,
-    'funcionarios',
-    funcionarios,
-  )
+  //    No MEI da rotina contábil, quando a configuração define o valor da
+  //    folha, não há empregados inclusos: cada um é cobrado desde o primeiro
+  //    (o enquadramento admite um). Sem valor configurado, vale a faixa.
+  const folhaMei = tabela.parametros.folhaMeiCentavos
+  const folhaDoMei =
+    grupo === 'contabil' && respostas.regime === REGIME_MEI && folhaMei > 0
+  if (folhaDoMei && funcionarios > 0) {
+    linhas.push({
+      tipo: 'funcionarios',
+      valorCentavos: funcionarios * folhaMei,
+      quantidade: funcionarios,
+      codigo: 'folha_mei',
+    })
+  }
+  const faixaFuncionarios = folhaDoMei
+    ? null
+    : faixaPorQuantidade(tabela, grupo, 'funcionarios', funcionarios)
   if (faixaFuncionarios) {
     const valor = valorDaFaixa(faixaFuncionarios, funcionarios)
     if (valor > 0) {
@@ -495,7 +510,11 @@ function adicionaisEscolhidos(
   grupo: string,
   respostas: RespostasPrecificacao,
 ): LinhaComposicao[] {
-  return respostas.adicionais.map((codigo) => {
+  // Um código repetido não cobra duas vezes, e um adicional que a resposta já
+  // inclui (ver ADICIONAIS_INCLUIDOS_EM_OPCOES) não é cobrado de novo. Os dois
+  // continuam validados: código desconhecido segue sendo recusado.
+  const codigos = [...new Set(respostas.adicionais)]
+  return codigos.flatMap((codigo) => {
     const adicional = tabela.adicionais.find((a) => a.codigo === codigo)
     if (!adicional) {
       erroPrecificacao(
@@ -509,13 +528,32 @@ function adicionaisEscolhidos(
         `Adicional ${codigo} não está disponível para ${grupo}.`,
       )
     }
-    return {
-      tipo: 'adicional' as const,
-      valorCentavos: adicional.valorMensalCentavos,
-      codigo: adicional.codigo,
-      rotulo: adicional.rotulo,
-    }
+    if (adicionalIncluidoNasRespostas(codigo, respostas)) return []
+    return [
+      {
+        tipo: 'adicional' as const,
+        valorCentavos: adicional.valorMensalCentavos,
+        codigo: adicional.codigo,
+        rotulo: adicional.rotulo,
+      },
+    ]
   })
+}
+
+/**
+ * O adicional já vem incluído pelas respostas dadas?
+ *
+ * Exportada para a vitrine mostrar "incluído" pelo mesmo critério que o motor
+ * usa para não cobrar — e não por uma segunda regra escrita na tela.
+ */
+export function adicionalIncluidoNasRespostas(
+  codigo: string,
+  respostas: RespostasPrecificacao,
+): boolean {
+  const incluidoEm = ADICIONAIS_INCLUIDOS_EM_OPCOES[codigo] ?? []
+  return incluidoEm.some(
+    ({ dimensao, opcao }) => respostaDaDimensao(respostas, dimensao) === opcao,
+  )
 }
 
 /**

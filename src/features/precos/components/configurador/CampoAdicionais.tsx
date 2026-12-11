@@ -5,12 +5,19 @@ import { Label } from "@/components/ui/label";
 import { formatarCentavos } from "@/features/precificacao/lib/formato";
 import type { AdicionalPrecificacao } from "@/features/precificacao/types/precificacao";
 
+/**
+ * `incluidos` são os adicionais que as respostas já cobrem (o motor não os
+ * cobra). Aparecem travados, com "Incluído" no lugar do valor, para que a
+ * pessoa não pague duas vezes pelo mesmo benefício.
+ */
 export function CampoAdicionais({
   adicionais,
+  incluidos = [],
   value,
   onChange,
 }: {
   adicionais: AdicionalPrecificacao[];
+  incluidos?: string[];
   value: string[];
   onChange: (v: string[]) => void;
 }) {
@@ -21,17 +28,23 @@ export function CampoAdicionais({
   return (
     <div className="space-y-2">
       {adicionais.map((addon) => {
-        const checked = value.includes(addon.codigo);
+        const incluido = incluidos.includes(addon.codigo);
+        const checked = incluido || value.includes(addon.codigo);
         return (
           <label
             key={addon.codigo}
-            className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
-              checked ? "border-primary bg-accent" : "border-border hover:bg-accent/50"
+            className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+              incluido
+                ? "cursor-default border-border bg-muted/40"
+                : checked
+                  ? "cursor-pointer border-primary bg-accent"
+                  : "cursor-pointer border-border hover:bg-accent/50"
             }`}
           >
             <Checkbox
               className="mt-0.5"
               checked={checked}
+              disabled={incluido}
               onCheckedChange={(v) => toggle(addon.codigo, v === true)}
               aria-label={addon.rotulo}
             />
@@ -40,7 +53,7 @@ export function CampoAdicionais({
               <span className="mt-0.5 block text-xs text-muted-foreground">{addon.descricao}</span>
             </span>
             <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-              +{formatarCentavos(addon.valorMensalCentavos)}
+              {incluido ? "Incluído" : `+${formatarCentavos(addon.valorMensalCentavos)}`}
             </span>
           </label>
         );
