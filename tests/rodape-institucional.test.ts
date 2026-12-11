@@ -12,7 +12,7 @@ import {
   montarEmailVincis,
   montarWhatsappVincisExibicao,
 } from '@/features/institucional/constants/contatos'
-import { CONTATO_OFICIAL_JAAA } from '@/features/suporte/lib/canal-suporte'
+import { ATENDIMENTO_VINCIS_JAAA } from '@/features/suporte/lib/canal-suporte'
 import { GRUPOS_RODAPE, PAGINAS_CMS_INSTITUCIONAIS } from '@/features/institucional/constants/rotas'
 import { montarLlmsTxt, PAGINAS_PUBLICAS_LLMS } from '@/features/institucional/lib/llms'
 import { lerAbrirOrcamento, lerAreaBusca, profissaoDaArea } from '@/features/profissionais/constants/busca-url'
@@ -62,21 +62,24 @@ describe('contatos oficiais', () => {
     }
   })
 
-  it('rodapé e Contato mostram só "Clique e fale conosco." e o contato Junior, que abre a conversa no Jaaa', () => {
-    expect(CONTATO_OFICIAL_JAAA.href).toBe('https://jaaa.com.br/@junior')
-    for (const componente of [Footer, PaginaContato]) {
-      const html = htmlDoServidor(componente)
-      expect(html).toContain('Clique e fale conosco.')
-      // Foto e nome ficam dentro do mesmo link: os dois abrem a conversa.
-      expect(html).toMatch(
-        /<a href="https:\/\/jaaa\.com\.br\/@junior" target="_blank" rel="noopener noreferrer"[^>]*>\s*<img[^>]*junior-jaaa\.webp[^>]*>\s*<span[^>]*>Junior<\/span>\s*<\/a>/,
-      )
-      // Sem botão "Conversar", formulário ou busca.
-      expect(html).not.toContain('Conversar</')
-      expect(html).not.toContain('<form')
-      expect(html).not.toContain('<input')
-    }
+  it('Contato mostra o Suporte Vincis com símbolo institucional e link para o Jaaa', () => {
+    expect(ATENDIMENTO_VINCIS_JAAA.href).toBe('https://jaaa.com.br/@suporte_vincis')
+    const html = htmlDoServidor(PaginaContato)
+    const link = html.match(/<a href="https:\/\/jaaa\.com\.br\/@suporte_vincis" target="_blank" rel="noopener noreferrer"[^>]*>[\s\S]*?<\/a>/)?.[0]
+    expect(link).toContain('Suporte Vincis</span>')
+    expect(link).toContain('simbolo-tema-claro.webp')
+    expect(link).toContain('simbolo-tema-escuro.webp')
+    expect(html).not.toContain('<form')
   })
+
+  it('o banner de contato do rodapé usa o mesmo canal institucional', () => {
+    const html = renderToStaticMarkup(createElement(Footer, {
+      contato: { tipo: 'contato', titulo: 'Você tem dúvidas?', texto: 'Fale com a Vincis.', botao: 'Falar com a Vincis', visivel: true },
+    }))
+    expect(html).toContain(`href="${ATENDIMENTO_VINCIS_JAAA.href}"`)
+    expect(html).toContain('Desenvolvido por: Junior Rocha')
+  })
+
 })
 
 describe('rodapé', () => {
@@ -84,7 +87,7 @@ describe('rodapé', () => {
     expect(GRUPOS_RODAPE.map((g) => [g.titulo, g.links.map((l) => l.texto)])).toEqual([
       ['Serviços', ['Contabilidade', 'Assistência Jurídica', 'Serviços Avulsos']],
       ['Empresa', ['Sobre Nós', 'Contato']],
-      ['Plataforma', ['Profissionais', 'Central de Conhecimento', 'Planos e Preços', 'Parceiros']],
+      ['Plataforma', ['Profissionais', 'Para contadores', 'Central de Conhecimento', 'Planos e Preços', 'Parceiros']],
       ['Suporte', ['Central de Ajuda', 'Termos de Uso', 'Política de Privacidade']],
     ])
   })

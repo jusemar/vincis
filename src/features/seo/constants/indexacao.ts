@@ -30,6 +30,7 @@ export const ROTAS_INSTITUCIONAIS_INDEXAVEIS = [
   '/profissionais',
   '/precos',
   '/como-funciona',
+  '/para-contadores',
   '/parceiros',
   '/suporte',
   '/contato',

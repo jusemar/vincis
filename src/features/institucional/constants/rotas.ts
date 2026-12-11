@@ -58,6 +58,7 @@ export const GRUPOS_RODAPE: GrupoRodape[] = [
     titulo: 'Plataforma',
     links: [
       { texto: 'Profissionais', href: '/profissionais' },
+      { texto: 'Para contadores', href: '/para-contadores' },
       { texto: 'Central de Conhecimento', href: '/conhecimento' },
       { texto: 'Planos e Preços', href: '/precos' },
       { texto: 'Parceiros', href: '/parceiros' },

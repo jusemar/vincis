@@ -14,7 +14,7 @@ import { LogoVincis } from "@/components/shared/LogoVincis";
  * localhost outras, e havia links `#`, telefone e endereço fictícios, redes
  * sociais sem perfil e um selo "LGPD Compliant" sem verificação. Tudo isso saiu.
  *
- * A chamada de contato vem do CMS e mantém o link oficial do Junior no Jaaa.
+ * A chamada de contato vem do CMS e mantém o link oficial do Suporte Vincis no Jaaa.
  * Identificação empresarial e créditos ficam juntos na faixa inferior.
  */
 
