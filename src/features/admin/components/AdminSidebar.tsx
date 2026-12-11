@@ -42,6 +42,7 @@ import {
   ROTULO_DOCUMENTOS_FISCAIS,
 } from "@/features/documentos-fiscais/constants/rotas";
 import { ROTA_MEUS_ARTIGOS, ROTULO_MEUS_ARTIGOS } from "@/features/conhecimento/constants/rotas";
+import { LogoVincis } from "@/components/shared/LogoVincis";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -184,8 +185,9 @@ export default function AdminSidebar({
     <aside className={`sidebar ${isCollapsed ? "" : "expanded"}`}>
       {/* Logo */}
       <div className="logo-wrap">
-        <div className="logo-mark">V</div>
-        <span className="logo-text">Vincis</span>
+        {/* Recolhida: só o V. Expandida: a logo completa (troca em CSS). */}
+        <LogoVincis variante="simbolo" tamanho="sm" className="logo-mark" />
+        <LogoVincis tamanho="sm" rotulo="" className="logo-text" />
       </div>
 
       {/* Nav Items */}

@@ -13,6 +13,7 @@ import { useAuth } from '@/features/usuarios'
 import { criarEmpresaOnboarding } from '../actions/criar-empresa-onboarding'
 import { OnboardingEmpresaSchema, type OnboardingEmpresaDTO } from '../schemas/onboarding-empresa'
 import type { ContextoEmpresa } from '../types'
+import { LogoVincis } from '@/components/shared/LogoVincis'
 
 type OnboardingEmpresaProps = {
   onConcluido: (contexto: ContextoEmpresa) => void
@@ -94,11 +95,8 @@ export function OnboardingEmpresa({ onConcluido }: OnboardingEmpresaProps) {
         className="relative mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
       >
         <section className="px-2 text-center lg:px-0 lg:text-left">
-          <div className="mb-7 inline-flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-primary font-serif text-xl font-bold text-primary-foreground shadow-[var(--shadow-glow)]">
-              V
-            </div>
-            <span className="font-serif text-2xl font-semibold tracking-tight">Vincis</span>
+          <div className="mb-7 inline-flex items-center">
+            <LogoVincis tamanho="lg" prioritaria />
           </div>
 
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-primary">

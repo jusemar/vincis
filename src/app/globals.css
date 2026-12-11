@@ -273,14 +273,17 @@ html[data-theme="dark"] .admin-dashboard .glass-card *, html[data-theme="dark"] 
 
 /* Sidebar */
 .sidebar { width: 72px; border-right: 1px solid hsl(var(--border)); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 6px; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; z-index: 50; flex-shrink: 0; }
-@media (hover: hover) { .sidebar:hover { width: 220px; } .sidebar:hover .nav-label { opacity: 1; width: auto; } .sidebar:hover .logo-text { opacity: 1; } }
+@media (hover: hover) { .sidebar:hover { width: 220px; } .sidebar:hover .nav-label { opacity: 1; width: auto; } .sidebar:hover .logo-text { opacity: 1; } .sidebar:hover .logo-mark { opacity: 0; } }
 .sidebar.expanded { width: 220px; }
 .sidebar.expanded .nav-label { opacity: 1; width: auto; }
 .sidebar.expanded .logo-text { opacity: 1; }
+.sidebar.expanded .logo-mark { opacity: 0; }
 @media (max-width: 768px) { .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 72px; z-index: 200; background: hsl(var(--background)); } .sidebar.expanded { width: 240px; box-shadow: 4px 0 40px rgba(0, 0, 0, 0.5); } }
-.logo-wrap { display: flex; align-items: center; gap: 12px; padding: 0 20px; margin-bottom: 24px; width: 100%; }
-.logo-mark { width: 32px; height: 32px; background: hsl(var(--primary)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: hsl(var(--primary-foreground)); flex-shrink: 0; box-shadow: var(--shadow-glow); }
-.logo-text { font-size: 20px; color: hsl(var(--foreground)); white-space: nowrap; opacity: 0; transition: opacity 0.2s; }
+/* Marca na barra lateral: recolhida (72px) mostra só o V; expandida, a logo
+   completa no mesmo lugar, em crossfade. Altura de 32px, como o selo anterior. */
+.logo-wrap { position: relative; display: flex; align-items: center; height: 32px; padding: 0 16px; margin-bottom: 24px; width: 100%; }
+.logo-mark { transition: opacity 0.2s; }
+.logo-text { position: absolute; left: 16px; top: 0; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .nav-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border: none; background: transparent; color: hsl(var(--muted-foreground)); cursor: pointer; transition: all 0.2s; position: relative; white-space: nowrap; }
 .nav-btn:hover { color: hsl(var(--foreground)); background: hsl(var(--border)); }
 .nav-btn.active { color: hsl(var(--primary)); background: hsl(45 93% 47% / 0.12); }

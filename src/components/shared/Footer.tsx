@@ -4,6 +4,7 @@ import { BlocoContatoVincis } from '@/features/suporte/components/BlocoContatoVi
 import type { BlocoContato } from '@/features/suporte/schemas/conteudo-publico';
 import { DADOS_INSTITUCIONAIS } from '@/features/institucional/constants/dados';
 import { GRUPOS_RODAPE, type GrupoRodape } from '@/features/institucional/constants/rotas';
+import { LogoVincis } from "@/components/shared/LogoVincis";
 
 /**
  * Rodapé público da Vincis.
@@ -46,16 +47,9 @@ export default function Footer({ contato }: { contato: BlocoContato | null }) {
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4 lg:grid-cols-6 lg:gap-8">
           {/* Marca e contatos */}
           <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            <Link href="/" className="group mb-3 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-gold shadow-glow">
-                <span className="text-2xl font-bold text-navy-900">V</span>
-              </div>
-              <div>
-                <span className="text-2xl font-bold text-foreground transition-colors group-hover:text-primary">
-                  Vincis
-                </span>
-                <p className="text-xs text-muted-foreground">Plataforma de Profissionais</p>
-              </div>
+            <Link href="/" aria-label="Vincis — página inicial" className="mb-3 inline-flex flex-col items-start gap-1.5">
+              <LogoVincis tamanho="xl" rotulo="" />
+              <p className="text-xs text-muted-foreground">Plataforma de Profissionais</p>
             </Link>
 
             <p className="max-w-sm text-sm leading-6 text-muted-foreground">

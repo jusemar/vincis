@@ -28,6 +28,7 @@ import {
   areaDaRota,
   ehRotaDeParceiros,
 } from '../../constants/navegacao'
+import { LogoVincis } from '@/components/shared/LogoVincis'
 
 /**
  * O menu da Área do Cliente. Um só, para todas as páginas.
@@ -146,15 +147,13 @@ export function MenuLateralCliente({
           onClick={onNavegar}
           className="flex min-w-0 items-center gap-3"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow">
-            <span className="font-serif text-base font-bold">V</span>
-          </span>
-          {compacta ? null : (
-            <span className="min-w-0">
-              <span className="block truncate font-serif text-base font-semibold leading-none">
-                Vincis
-              </span>
-              <span className="mt-1 block truncate text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          {/* Recolhido: só o V. Aberto: logo completa e o rótulo da área. */}
+          {compacta ? (
+            <LogoVincis variante="simbolo" tamanho="sm" />
+          ) : (
+            <span className="flex min-w-0 flex-col items-start gap-1">
+              <LogoVincis tamanho="sm" />
+              <span className="block truncate text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                 Minha área
               </span>
             </span>

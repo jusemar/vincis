@@ -3,6 +3,7 @@
 import { Headset, Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import { BotoesAuth } from "@/features/usuarios";
+import { LogoVincis } from "@/components/shared/LogoVincis";
 
 /**
  * Espelho do cabeçalho público (`components/shared/NavigationNext.tsx`).
@@ -44,11 +45,8 @@ export function CabecalhoEspelho({
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
-            <div className="group flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-gold shadow-glow">
-                <span className="text-xl font-bold text-navy-900">V</span>
-              </div>
-              <span className="text-xl font-bold text-foreground">Vincis</span>
+            <div className="flex items-center">
+              <LogoVincis tamanho="md" />
             </div>
 
             <div className="hidden items-center gap-1 lg:flex">

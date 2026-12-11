@@ -4,6 +4,7 @@ import { AppChrome } from "@/components/shared/AppChrome";
 import { listarMenuCabecalhoPublico } from "@/features/cms/queries/publico";
 import { montarMetadadosDoSite } from "@/features/seo";
 import Footer from "@/components/shared/Footer";
+import { ScriptTemaInicial } from "@/components/shared/ScriptTemaInicial";
 import { obterAtendimentoPublico } from "@/features/suporte/queries/atendimento-publico";
 import "./globals.css";
 
@@ -45,6 +46,10 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
+      <head>
+        {/* Tema salvo aplicado antes da pintura: sem cintilação de tema/logo. */}
+        <ScriptTemaInicial />
+      </head>
       <body className="antialiased">
         <Providers>
           <AppChrome navegacaoCabecalho={navegacaoCabecalho} rodape={<Footer contato={atendimento.contato} />} rodapeHome={<Footer contato={null} />}>

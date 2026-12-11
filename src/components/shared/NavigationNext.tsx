@@ -16,6 +16,7 @@ import {
 import { MenuUsuarioPublico } from "@/features/usuarios/components/MenuUsuarioPublico";
 import { MenuCmsDesktop, MenuCmsMobile } from "@/features/cms/components/publico/MenuCabecalhoCms";
 import type { ItemMenuPublico } from "@/features/cms/nucleo/lib/arvore-navegacao";
+import { LogoVincis } from "@/components/shared/LogoVincis";
 
 /**
  * Links fixos: levam a rotas da própria aplicação, que o CMS não representa (ele
@@ -106,13 +107,9 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Link href="/" className="flex items-center gap-2 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-gold flex items-center justify-center shadow-glow">
-                  <span className="text-navy-900 font-bold text-xl">V</span>
-                </div>
-                <span className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-                  Vincis
-                </span>
+              {/* Altura igual à do selo anterior (40px): o cabeçalho não cresce. */}
+              <Link href="/" aria-label="Vincis — página inicial" className="flex items-center">
+                <LogoVincis tamanho="md" rotulo="" prioritaria />
               </Link>
             </motion.div>
 

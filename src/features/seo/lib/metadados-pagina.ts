@@ -24,6 +24,18 @@ export function montarMetadadosDoSite(): Metadata {
     title: SEO_PADRAO_SITE.titulo,
     description: SEO_PADRAO_SITE.descricao,
     openGraph: { siteName: NOME_SITE, locale: IDIOMA, type: 'website' },
+    // Favicon só com o V da marca. O .ico (16/32 px) tem fundo escuro próprio
+    // e fica legível em aba clara ou escura: é o padrão, também servido em
+    // /favicon.ico (caminho pedido por navegadores e robôs). O SVG tem o V
+    // prateado sem fundo — some em aba clara —, então só vale com o sistema
+    // em modo escuro.
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '16x16 32x32' },
+        { url: '/images/logos/favicon.svg', type: 'image/svg+xml', media: '(prefers-color-scheme: dark)' },
+      ],
+      shortcut: '/favicon.ico',
+    },
   }
 }
 

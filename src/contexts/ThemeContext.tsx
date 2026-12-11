@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { CHAVE_TEMA } from '@/constants/tema';
 
 type Theme = 'dark' | 'light';
 
@@ -9,7 +10,6 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const CHAVE_TEMA = 'vincis-theme';
 const EVENTO_TEMA = 'vincis-theme-change';
 
 /*
@@ -31,9 +31,11 @@ function temaNoServidor(): Theme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = useSyncExternalStore(assinarTema, lerTemaSalvo, temaNoServidor);
 
-  // Efeito só sincroniza o DOM com o tema atual (sem setState).
+  // Efeito só sincroniza o DOM com o tema atual (sem setState). Lê a preferência
+  // salva, e não `theme`: na hidratação `theme` ainda vale o 'light' do servidor
+  // e desfaria, por um quadro, o tema que o `ScriptTemaInicial` já aplicou.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme', lerTemaSalvo());
   }, [theme]);
 
   const toggleTheme = () => {

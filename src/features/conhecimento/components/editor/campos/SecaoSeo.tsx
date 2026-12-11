@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { LIMITES_ARTIGO, RECOMENDACAO_SEO } from '../../../constants/limites'
 import { descricaoSeoArtigo, tituloSeoArtigo } from '../../../lib/seo-artigo'
 import { cn } from '@/lib/utils'
+import { LogoVincis } from '@/components/shared/LogoVincis'
 
 /** Contador com a faixa recomendada (verde até a recomendação, âmbar acima). */
 function Contador({ tamanho, recomendado, maximo }: { tamanho: number; recomendado: number; maximo: number }) {
@@ -105,7 +106,8 @@ export function SecaoSeo({
           <Search className="size-3.5" aria-hidden /> Prévia aproximada no Google
         </figcaption>
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">V</span>
+          {/* Ícone do site na prévia: o mesmo V da marca. */}
+          <span className="flex size-7 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"><LogoVincis variante="simbolo" tamanho="xs" rotulo="" className="h-4" /></span>
           <div className="min-w-0 leading-tight">
             <p className="text-sm text-zinc-800 dark:text-zinc-200">Vincis</p>
             <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">https://vincis.com.br › conhecimento › {slug || '…'}</p>
