@@ -75,7 +75,17 @@ export default function PricingPage({
   } | null>(null);
 
   function retomar(intencao: IntencaoDeContratacao) {
-    setRespostas(intencao.respostas);
+    // Um adicional que saiu de oferta desde que a intenção foi guardada é
+    // descartado: o motor o recusaria e a vitrine pararia de calcular.
+    const ativos = new Set(
+      tabela.adicionais.filter((a) => a.ativo).map((a) => a.codigo),
+    );
+    setRespostas({
+      ...intencao.respostas,
+      adicionais: (intencao.respostas.adicionais ?? []).filter((c) =>
+        ativos.has(c),
+      ),
+    });
     setRetomada({
       planoCodigo: intencao.planoCodigo,
       periodoCodigo: intencao.periodoCodigo,

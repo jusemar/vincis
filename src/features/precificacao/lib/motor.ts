@@ -522,6 +522,15 @@ function adicionaisEscolhidos(
         `Adicional desconhecido: ${codigo}.`,
       )
     }
+    // Adicional desativado pela Gestão saiu da oferta: a vitrine já não o
+    // mostra, e o servidor também não aceita contratá-lo por requisição feita
+    // à mão. Contratos antigos guardam o próprio retrato e não passam por aqui.
+    if (!adicional.ativo) {
+      erroPrecificacao(
+        'adicional_desconhecido',
+        `Adicional ${codigo} não está mais disponível.`,
+      )
+    }
     if (!adicional.disponivelParaGrupos.includes(grupo as never)) {
       erroPrecificacao(
         'adicional_desconhecido',

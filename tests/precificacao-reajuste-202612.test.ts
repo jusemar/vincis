@@ -211,6 +211,16 @@ describe('atendimento, rotina, adicionais e prazos', () => {
     expect(calcularPreco(tabela, 'padrao', r).mensalCentavos).toBe(75000)
   })
 
+  it('adicional desativado pela Gestão é recusado no cálculo', () => {
+    const semAvulsas = structuredClone(tabela)
+    semAvulsas.adicionais.find((a) => a.codigo === 'emissao_extra')!.ativo = false
+    expect(() =>
+      calcularPreco(semAvulsas, 'padrao', { ...LIMPO, adicionais: ['emissao_extra'] }),
+    ).toThrow()
+    expect(calcularPreco(semAvulsas, 'padrao', LIMPO).mensalCentavos).toBe(50000)
+    expect(violacoesComerciais(semAvulsas)).toEqual([])
+  })
+
   it('código de adicional desconhecido continua recusado', () => {
     expect(() => preco('padrao', { adicionais: ['inventado'] })).toThrow()
   })
