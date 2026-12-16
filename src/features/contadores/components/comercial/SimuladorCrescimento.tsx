@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChartNoAxesCombined } from 'lucide-react'
 
+import { ValorAnimado } from '@/features/parceiros/components/publico/ValorAnimado'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatarValorRepasse } from '@/features/repasses/lib/formato'
@@ -31,7 +32,7 @@ export function SimuladorCrescimento() {
       <div className="grid lg:grid-cols-2">
         <div className="space-y-6 p-5 sm:p-8">
           <div className="space-y-2">
-            <h3 className="text-xl font-semibold">Planos mensais intermediados pela Vincis</h3>
+            <h3 className="text-xl font-semibold">Sua carteira mensal</h3>
             <p className="text-sm leading-relaxed text-foreground/80">Imagine uma nova carteira. Ajuste o número de clientes e o preço mensal que cada um paga pelo serviço.</p>
           </div>
 
@@ -68,7 +69,7 @@ export function SimuladorCrescimento() {
           </div>
 
           <p className="text-sm text-muted-foreground">
-            A comissão de {comissaoIntermediada}% já está incluída no preço total. Nos planos recorrentes contratados diretamente por você, a comissão da Vincis é de {CONDICOES_COMERCIAIS.comissaoDireta}%.
+            No atendimento direto, o cliente paga a você. Nos planos intermediados, o preço total já inclui a comissão da Vincis.
           </p>
         </div>
 
@@ -77,26 +78,31 @@ export function SimuladorCrescimento() {
             <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
               <ChartNoAxesCombined className="size-5" aria-hidden />
             </span>
-            <h3 className="text-lg font-semibold">Divisão do valor mensal</h3>
+            <h3 className="text-lg font-semibold">Dois cenários para sua carteira</h3>
           </div>
           <dl aria-live="polite" aria-atomic="true" className="space-y-3 text-sm">
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
               <dt>Receita mensal total dos serviços</dt>
               <dd className="font-semibold tabular-nums">{formatarValorRepasse(resultado.brutoMensal)}</dd>
             </div>
+            <div className="rounded-xl bg-slate-900 p-4 text-white">
+              <dt className="font-semibold text-amber-300">Direto · {CONDICOES_COMERCIAIS.repasseDireto}% dos honorários</dt>
+              <dd className="my-1 text-2xl font-bold"><ValorAnimado centavos={resultado.brutoMensal} /> por mês</dd>
+              <dd>Sem comissão · {formatarValorRepasse(resultado.brutoMensal * 12)} em 12 meses</dd>
+            </div>
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-              <dt>Comissão Vincis · {comissaoIntermediada}%</dt>
+              <dt>Comissão apenas na intermediação · {comissaoIntermediada}%</dt>
               <dd className="font-semibold tabular-nums">{formatarValorRepasse(resultado.comissaoMensal)}</dd>
             </div>
             <div className="rounded-xl border border-primary/40 bg-primary/10 p-4">
-              <dt className="font-medium">Seu repasse mensal · {repasseIntermediado}%</dt>
-              <dd className="mt-1 text-3xl font-bold tabular-nums">{formatarValorRepasse(resultado.repasseMensal)}</dd>
+              <dt className="font-medium">Intermediado · Repasse mensal de {repasseIntermediado}%</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums"><ValorAnimado centavos={resultado.repasseMensal} /></dd>
               <div aria-hidden="true" className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted-foreground">
                 <span className="h-full bg-primary" style={{ width: `${repasseIntermediado}%` }} />
               </div>
             </div>
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-              <dt>Projeção do seu repasse em 12 meses</dt>
+              <dt>Repasse intermediado em 12 meses</dt>
               <dd className="font-semibold tabular-nums">{formatarValorRepasse(resultado.repasseAnual)}</dd>
             </div>
           </dl>

@@ -51,7 +51,7 @@ export function AppChrome({
         </Suspense>
       )}
       <main className="min-h-dvh bg-background">{children}</main>
-      {!estaNaAreaAdministrativa && (pathname === '/' && rodapeHome ? rodapeHome : rodape)}
+      {!estaNaAreaAdministrativa && ((pathname === '/' || pathname === '/para-contadores') && rodapeHome ? rodapeHome : rodape)}
     </>
   )
 }

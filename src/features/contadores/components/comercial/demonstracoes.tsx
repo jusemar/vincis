@@ -15,13 +15,11 @@ import {
   Play,
   RotateCcw,
   Search,
-  Store,
   UserRound,
   UsersRound,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { LogoVincis } from '@/components/shared/LogoVincis'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
@@ -104,84 +102,6 @@ function useVisibilidade(limiar: number, umaVez = false) {
   }, [limiar, umaVez])
 
   return { ref, visivel }
-}
-
-const conexao = [
-  { titulo: 'A lojista pesquisa', detalhe: '“Preciso regularizar minha empresa.”', icone: Search },
-  { titulo: 'A busca encontra sua vitrine', detalhe: 'Marina Duarte · Contabilidade para o comércio', icone: Store },
-  { titulo: 'O pedido chega ao escritório', detalhe: 'Ateliê Ipê solicitou um orçamento.', icone: MessageSquare },
-]
-
-export function ConexaoContabil() {
-  const { ref, visivel } = useVisibilidade(0.15, true)
-  return (
-    <figure className={cn(painel, 'overflow-hidden shadow-sm')}>
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3 sm:px-6">
-        <span className="flex items-center gap-2 text-sm font-semibold"><LogoVincis variante="simbolo" tamanho="xs" rotulo="" />Da busca ao orçamento</span>
-        <span className="text-xs text-muted-foreground">Demonstração fictícia</span>
-      </figcaption>
-      <div ref={ref} className="bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-6">
-        <ol className="relative space-y-4 before:absolute before:bottom-9 before:left-5 before:top-6 before:w-px before:bg-border">
-          {conexao.map(({ titulo, detalhe, icone: Icone }, indice) => (
-            <li key={titulo} className={cn('relative flex items-start gap-3', visivel && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500')}
-              style={{ animationDelay: `${indice * 250}ms`, animationFillMode: 'both' }}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card"><Icone aria-hidden className="size-4" /></span>
-              <div className={cn('min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2', indice === conexao.length - 1 && 'border-primary/50 bg-primary/10')}>
-                <p className="text-sm font-semibold">{titulo}</p>
-                <p className="mt-1 text-sm text-foreground/80">{detalhe}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </figure>
-  )
-}
-
-const atividadesContador = [
-  { texto: 'Responder a quem pergunta quais serviços você oferece', icone: FileText },
-  { texto: 'Localizar o orçamento e os anexos de um cliente', icone: MessageSquare },
-  { texto: 'Conciliar prazos e distribuir o trabalho da equipe', icone: ClipboardList },
-]
-
-const atividadesVincis = [
-  { texto: 'Seu perfil apresenta serviços e horários de consultoria', icone: Search },
-  { texto: 'O protocolo reúne as mensagens e os documentos do caso', icone: Store },
-  { texto: 'No escritório, cada cliente pode ter um responsável', icone: MessageSquare },
-]
-
-export function TrabalhoEmParalelo() {
-  const { ref, visivel } = useVisibilidade(0.15, true)
-  return (
-    <div ref={ref} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-        {[
-          { titulo: 'Quando tudo passa por você', atividades: atividadesContador },
-          { titulo: 'Com a estrutura da Vincis', atividades: atividadesVincis },
-        ].map(({ titulo, atividades }, coluna) => (
-          <div key={titulo} className={cn(painel, 'p-4 sm:p-6', coluna === 1 && 'border-primary/35 bg-primary/5')}>
-            <h3 className="px-1 font-semibold">{titulo}</h3>
-            <ol className="mt-3 space-y-2">
-              {atividades.map(({ texto, icone: Icone }, indice) => (
-                <li
-                  key={texto}
-                  className={cn(
-                    'flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm',
-                    visivel && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500',
-                  )}
-                  style={{ animationDelay: `${indice * 240 + coluna * 100}ms`, animationFillMode: 'both' }}
-                >
-                  <Icone aria-hidden="true" className="size-4 shrink-0" />
-                  {texto}
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </div>
-      <p className="text-sm text-muted-foreground">Nos planos recorrentes operados pela Vincis, a plataforma também organiza a contratação e a alocação do contador habilitado.</p>
-    </div>
-  )
 }
 
 export function DemonstracaoJornada() {
