@@ -47,7 +47,11 @@ export type TipoDestinoCardHome = (typeof TIPOS_DESTINO_CARD_HOME)[number]
  * Lista fechada de propósito: um endereço livre permitiria link externo,
  * `javascript:` ou rota inexistente. Rota nova entra aqui, com o rótulo.
  */
+// Nesta rota o artigo associado fornece somente a capa. O CTA continua sendo do card.
+export const ROTA_CONSULTA_CNPJ = '/cnpj-tecnico'
+
 export const ROTAS_INTERNAS_CARD_HOME = [
+  { rota: ROTA_CONSULTA_CNPJ, rotulo: 'Consulta de CNPJ técnico (usar só a capa do artigo vinculado)' },
   { rota: ROTA_BUSCA_CONTABILIDADE, rotulo: 'Busca de profissionais — Contabilidade' },
   { rota: ROTA_BUSCA_JURIDICA, rotulo: 'Busca de profissionais — Assistência jurídica' },
   { rota: ROTA_SERVICOS_AVULSOS, rotulo: 'Serviços avulsos — pedido de orçamento' },

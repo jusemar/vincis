@@ -67,8 +67,8 @@ export function SecaoCardsHome({ painel }: { painel: PainelCardsHomeDoArtigo }) 
           <Home className="size-4 text-primary" aria-hidden /> Exibir nos cards da Home
         </h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          O artigo ocupa um dos três cards de serviços da página inicial (mesmo desenho) com categoria, título, resumo e
-          “Ler artigo”. Retirar devolve o conteúdo original do card.
+          O artigo ocupa um dos cards de serviços da página inicial (mesmo desenho) com categoria, título, resumo e
+          “Ler artigo”. Nos cards com destino à consulta de CNPJ técnico, apenas a capa é usada e o botão abre a ferramenta. Retirar devolve o conteúdo original do card.
         </p>
       </header>
 

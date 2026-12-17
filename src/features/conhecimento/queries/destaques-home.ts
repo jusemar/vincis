@@ -11,6 +11,7 @@ import {
   usuarios,
 } from '@/db/schema'
 import type { CardHomePublicoDTO } from '@/features/cms/types'
+import { ROTA_CONSULTA_CNPJ } from '@/features/cms/integracao/cards-home/constantes'
 import { caminhoArtigo } from '../constants/rotas'
 import { TAG_CONHECIMENTO_HOME } from '../lib/revalidacao'
 import { validarGestorVincis } from '@/features/usuarios/lib/validar-gestor-vincis'
@@ -86,6 +87,9 @@ export async function aplicarArtigosAosCards(cards: CardHomePublicoDTO[]): Promi
     return cards.map((card) => {
       const artigo = artigos.get(card.id)
       if (!artigo) return card
+      const imagem = artigo.capaUrl ? { url: artigo.capaUrl, alt: artigo.capaAlt ?? '' } : null
+      // Só a nova rota do catálogo preserva o texto e o destino definidos no CMS.
+      if (card.href === ROTA_CONSULTA_CNPJ) return { ...card, imagem }
       return {
         ...card,
         selo: artigo.categoria ?? 'Central de Conhecimento',
@@ -93,7 +97,7 @@ export async function aplicarArtigosAosCards(cards: CardHomePublicoDTO[]): Promi
         descricao: encurtar(artigo.resumo, LIMITE_RESUMO_CARD),
         textoBotao: 'Ler artigo',
         href: caminhoArtigo(artigo.slug),
-        imagem: artigo.capaUrl ? { url: artigo.capaUrl, alt: artigo.capaAlt ?? '' } : null,
+        imagem,
       }
     })
   } catch (erro) {

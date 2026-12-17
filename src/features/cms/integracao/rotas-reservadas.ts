@@ -20,6 +20,7 @@ export const ROTAS_RESERVADAS_VINCIS = [
   'cadastro-profissional',
   'cliente',
   'como-funciona',
+  'cnpj-tecnico',
   'confirmar-email',
   'conhecimento',
   'contato',

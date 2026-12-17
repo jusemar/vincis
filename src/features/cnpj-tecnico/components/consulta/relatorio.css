@@ -1,0 +1,108 @@
+#parecer-cnpj h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+@media print {
+  /* Isola apenas a cadeia do relatório, inclusive no Ctrl+P. */
+  body:has(#parecer-cnpj)
+    :has(#parecer-cnpj)
+    > :not(:has(#parecer-cnpj), #parecer-cnpj),
+  body:has(#parecer-cnpj) > :not(:has(#parecer-cnpj)) {
+    display: none !important;
+  }
+  html:has(#parecer-cnpj),
+  body:has(#parecer-cnpj),
+  body :has(#parecer-cnpj) {
+    display: block !important;
+    position: static !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    background: white !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+  #parecer-cnpj {
+    page: parecer;
+    font:
+      11pt/1.32 Arial,
+      sans-serif;
+    color: #101c31;
+    --foreground: 222 47% 11%;
+  }
+  #parecer-cnpj h1 {
+    font-size: 18pt;
+    font-weight: bold;
+    margin: 3mm 0 1mm;
+  }
+  #parecer-cnpj h2 {
+    font-size: 15pt;
+  }
+  #parecer-cnpj h3 {
+    font-size: 13pt;
+    break-after: avoid;
+  }
+  #parecer-cnpj > *,
+  #parecer-cnpj section > *,
+  #parecer-cnpj dl > div {
+    margin-block: 2.5mm;
+    padding-block: 0;
+    break-inside: avoid;
+  }
+  #parecer-cnpj > section {
+    break-inside: auto;
+  }
+  #parecer-cnpj > div:nth-child(2) {
+    border: 1pt solid #555;
+    padding: 3mm;
+  }
+  #parecer-cnpj dl > div {
+    margin: 0;
+    padding: 1mm;
+  }
+  #parecer-cnpj a {
+    text-decoration: underline;
+    color: #143a62;
+  }
+  @page parecer {
+    size: A4;
+    margin: 14mm;
+  }
+}
+
+/* Mantém o progresso vazio visível e usa o âmbar da marca nos dois temas. */
+#consulta progress,
+#exemplos progress {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+}
+#consulta progress::-webkit-progress-bar,
+#exemplos progress::-webkit-progress-bar {
+  background: rgb(128 128 128 / 0.24);
+}
+#consulta progress::-webkit-progress-value,
+#exemplos progress::-webkit-progress-value {
+  background: #ed980e;
+}
+#consulta progress::-moz-progress-bar,
+#exemplos progress::-moz-progress-bar {
+  background: #ed980e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #consulta button[aria-pressed="true"] > span:last-child svg {
+    animation: confirma-cnpj 0.18s ease-out;
+  }
+  @keyframes confirma-cnpj {
+    from {
+      transform: scale(0.6);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+}

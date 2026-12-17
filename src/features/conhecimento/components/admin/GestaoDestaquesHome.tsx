@@ -26,7 +26,7 @@ export function GestaoDestaquesHome({
     <section className="space-y-4">
       <p className="max-w-3xl text-sm text-muted-foreground">
         Escolha um artigo publicado para aparecer no lugar do conteúdo de um card da Home (mesmo desenho e cor). O card
-        mostra categoria, título, resumo e “Ler artigo”. Se o artigo for despublicado ou arquivado, o card volta
+        mostra categoria, título, resumo e “Ler artigo”. Nos cards com destino à consulta de CNPJ técnico, apenas a capa é usada e o botão abre a ferramenta. Se o artigo for despublicado ou arquivado, o card volta
         automaticamente ao conteúdo original — que continua guardado e editável em Conteúdo do site.
       </p>
       <div className="flex flex-wrap gap-2 text-sm">
