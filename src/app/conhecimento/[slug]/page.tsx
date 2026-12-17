@@ -4,6 +4,7 @@ import { PaginaArtigo } from '@/features/conhecimento/components/publico/PaginaA
 import { montarDadosEstruturadosArtigo, montarMetadadosArtigo } from '@/features/conhecimento/lib/seo-artigo'
 import { listarArtigosRelacionados, obterArtigoPublicado } from '@/features/conhecimento/queries/publico'
 import { DadosEstruturados } from '@/features/seo'
+import { obterAtendimentoPublico } from '@/features/suporte/queries/atendimento-publico'
 
 type Propriedades = { params: Promise<{ slug: string }> }
 
@@ -22,11 +23,14 @@ export async function generateMetadata({ params }: Propriedades): Promise<Metada
 export default async function ArtigoRoute({ params }: Propriedades) {
   const artigo = await obterArtigoPublicado((await params).slug)
   if (!artigo) notFound()
-  const relacionados = await listarArtigosRelacionados({ id: artigo.id, categoriaId: artigo.categoriaCompleta?.id ?? null })
+  const [relacionados, atendimento] = await Promise.all([
+    listarArtigosRelacionados({ id: artigo.id, categoriaId: artigo.categoriaCompleta?.id ?? null }),
+    obterAtendimentoPublico(),
+  ])
   return (
     <>
       <DadosEstruturados dados={montarDadosEstruturadosArtigo(artigo)} />
-      <PaginaArtigo artigo={artigo} relacionados={relacionados} />
+      <PaginaArtigo artigo={artigo} relacionados={relacionados} contato={atendimento.contato} />
     </>
   )
 }

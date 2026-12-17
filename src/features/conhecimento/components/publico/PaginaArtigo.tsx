@@ -11,6 +11,8 @@ import {
   nomeDoAutor,
 } from '../../lib/apresentacao'
 import type { ArtigoCompleto, CardArtigo as Artigo } from '../../types/artigo'
+import { CardContatoVincis } from '@/features/suporte/components/CardContatoVincis'
+import type { BlocoContato } from '@/features/suporte/schemas/conteudo-publico'
 import { AvatarAutor } from './AvatarAutor'
 import { CardArtigo } from './CardArtigo'
 import { ConteudoArtigo } from './ConteudoArtigo'
@@ -25,10 +27,13 @@ export function PaginaArtigo({
   artigo,
   relacionados = [],
   aviso,
+  contato = null,
 }: {
   artigo: ArtigoCompleto
   relacionados?: Artigo[]
   aviso?: ReactNode
+  /** Bloco "Você tem dúvidas?" do CMS; nas páginas de artigo ele sai do rodapé e vem para a lateral. */
+  contato?: BlocoContato | null
 }) {
   const chamada = chamadaDeConversao(artigo.categoriaCompleta)
   const autor = artigo.autor
@@ -218,6 +223,8 @@ export function PaginaArtigo({
                   Encontrar um profissional <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </section>
+
+              {contato ? <CardContatoVincis conteudo={contato} /> : null}
             </div>
           </aside>
         </div>

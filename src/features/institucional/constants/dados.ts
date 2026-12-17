@@ -10,5 +10,6 @@ export const DADOS_INSTITUCIONAIS = {
   cnpj: '48.732.308/0001-58',
   cidadeUf: 'Belo Horizonte - MG',
   pais: 'Brasil',
-  desenvolvidoPor: 'Junior Rocha',
+  desenvolvidoPor: 'NETVIU',
+  desenvolvidoPorUrl: 'https://netviu.com.br',
 } as const

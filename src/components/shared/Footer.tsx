@@ -73,7 +73,10 @@ export default function Footer({ contato }: { contato: BlocoContato | null }) {
               © {new Date().getFullYear()} Vincis. Todos os direitos reservados.
             </p>
             <p className="text-center text-xs leading-5 text-muted-foreground lg:text-right">
-              Desenvolvido por: {DADOS_INSTITUCIONAIS.desenvolvidoPor}
+              Desenvolvido por:{' '}
+              <a href={DADOS_INSTITUCIONAIS.desenvolvidoPorUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline-offset-4 transition-colors hover:text-primary hover:underline">
+                {DADOS_INSTITUCIONAIS.desenvolvidoPor}
+              </a>
             </p>
           </div>
         </div>

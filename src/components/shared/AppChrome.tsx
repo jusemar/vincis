@@ -36,6 +36,9 @@ export function AppChrome({
   const estaNaAreaAdministrativa = AREAS_AUTENTICADAS.some(
     (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
   )
+  // Nas páginas de artigo o bloco "Você tem dúvidas?" fica na lateral do artigo,
+  // então o rodapé sem o bloco (o mesmo da Home) é usado ali.
+  const ehPaginaDeArtigo = pathname.startsWith('/conhecimento/')
 
   return (
     <>
@@ -51,7 +54,7 @@ export function AppChrome({
         </Suspense>
       )}
       <main className="min-h-dvh bg-background">{children}</main>
-      {!estaNaAreaAdministrativa && ((pathname === '/' || pathname === '/para-contadores') && rodapeHome ? rodapeHome : rodape)}
+      {!estaNaAreaAdministrativa && ((ehPaginaDeArtigo || pathname === '/' || pathname === '/para-contadores') && rodapeHome ? rodapeHome : rodape)}
     </>
   )
 }
