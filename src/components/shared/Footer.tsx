@@ -1,6 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import { BlocoContatoVincis } from '@/features/suporte/components/BlocoContatoVincis';
 import type { BlocoContato } from '@/features/suporte/schemas/conteudo-publico';
 import { DADOS_INSTITUCIONAIS } from '@/features/institucional/constants/dados';
 import { GRUPOS_RODAPE, type GrupoRodape } from '@/features/institucional/constants/rotas';
@@ -39,10 +38,12 @@ function ColunaLinks({ grupo }: { grupo: GrupoRodape }) {
   );
 }
 
-export default function Footer({ contato }: { contato: BlocoContato | null }) {
+// O banner largo "Você tem dúvidas?" saiu do rodapé; o atendimento segue pelo link
+// "Contato" e, nos artigos, pelo card compacto da lateral. `contato` fica aceito
+// para não mexer nos chamadores.
+export default function Footer(_props: { contato?: BlocoContato | null }) {
   return (
     <footer className="relative border-t border-border/50 bg-background">
-      {contato && <BlocoContatoVincis conteudo={contato} />}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4 lg:grid-cols-6 lg:gap-8">
           {/* Marca e contatos */}
