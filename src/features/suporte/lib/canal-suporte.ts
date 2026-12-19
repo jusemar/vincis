@@ -47,6 +47,16 @@ export const ATENDIMENTO_VINCIS_JAAA = {
   href: linkConversaJaaa(USUARIO_SUPORTE_VINCIS_JAAA),
 } as const
 
+/**
+ * WhatsApp institucional (pedido do proprietário, 19/12/2026). Aparece só como
+ * ícone ao lado do contato do Jaaa: o número fica no link, não no texto.
+ */
+const NUMERO_WHATSAPP_VINCIS = '5531992525777'
+
+export const WHATSAPP_VINCIS = {
+  href: `https://wa.me/${NUMERO_WHATSAPP_VINCIS}`,
+} as const
+
 /** Canal para falar com um integrante da equipe Vincis (autor de artigo, por exemplo). */
 export function canalSuporteDoAtendente(atendenteId: string): CanalSuporte {
   for (const provedor of PROVEDORES_CONVERSA) {

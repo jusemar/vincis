@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { ArrowRight, MessageCircle } from 'lucide-react'
 import { ATENDIMENTO_VINCIS_JAAA } from '../lib/canal-suporte'
 import type { BlocoContato } from '../schemas/conteudo-publico'
+import { BotaoWhatsapp } from './BotaoWhatsapp'
 
 /**
  * Versão compacta do bloco "Você tem dúvidas?" para colunas laterais (ex.: artigo).
@@ -21,9 +22,13 @@ export function CardContatoVincis({ conteudo }: { conteudo: BlocoContato }) {
         <MessageCircle aria-hidden className="mb-3 size-7 text-emerald-800 dark:text-emerald-400" />
         <h2 id="titulo-card-contato-vincis" className="text-xl font-bold leading-tight tracking-tight text-foreground">{conteudo.titulo}</h2>
         <p className="mt-2 text-sm leading-6 text-foreground/80">{conteudo.texto}</p>
-        <a href={ATENDIMENTO_VINCIS_JAAA.href} target="_blank" rel="noopener noreferrer" aria-label={`${conteudo.botao} (abre em outra aba)`} className="alvo-toque-h mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
-          {conteudo.botao}<ArrowRight aria-hidden className="size-4 shrink-0" />
-        </a>
+        {/* Botão do atendimento (mantido) e, ao lado, o WhatsApp só como ícone. */}
+        <div className="mt-4 flex items-center gap-2">
+          <a href={ATENDIMENTO_VINCIS_JAAA.href} target="_blank" rel="noopener noreferrer" aria-label={`${conteudo.botao} (abre em outra aba)`} className="alvo-toque-h inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none">
+            {conteudo.botao}<ArrowRight aria-hidden className="size-4 shrink-0" />
+          </a>
+          <BotaoWhatsapp />
+        </div>
       </div>
     </section>
   )
