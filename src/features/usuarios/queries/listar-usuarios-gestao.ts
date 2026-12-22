@@ -19,6 +19,8 @@ import {
   usuariosPerfis,
 } from "@/db/schema";
 import { alias } from "drizzle-orm/pg-core";
+import { avaliarSituacaoVitrine } from "@/features/profissionais/lib/situacao-vitrine";
+import { tipoPrestadorDoPerfil } from "../lib/tipos-pessoa";
 import { escolherPerfilPrincipal } from "../constants/perfis";
 import type { BuscaUsuariosGestaoSchema } from "../schemas/gestao-usuarios";
 import type { UsuarioGestao } from "../types/gestao-usuarios";
@@ -133,6 +135,16 @@ export async function listarUsuariosGestaoQuery(
       tipoPrestador: perfisProfissionais.tipoPrestador,
       tipoProfissional: perfisProfissionais.tipoProfissional,
       modalidadeAtuacao: perfisProfissionais.modalidadeAtuacao,
+      identidadePublica: usuarios.identidadePublica,
+      // Só para derivar `vitrine`; a linha inteira do cadastro não sai daqui.
+      cadastroVitrine: {
+        tipoPrestador: perfisProfissionais.tipoPrestador,
+        statusAnalise: perfisProfissionais.statusAnalise,
+        vitrinePublica: perfisProfissionais.vitrinePublica,
+        avatarUrl: perfisProfissionais.avatarUrl,
+        fotoDestaqueUrl: perfisProfissionais.fotoDestaqueUrl,
+        ocultoVitrineEm: perfisProfissionais.ocultoVitrineEm,
+      },
     })
     .from(usuarios)
     .leftJoin(
@@ -175,7 +187,7 @@ export async function listarUsuariosGestaoQuery(
       ])
     : [[], []];
   return {
-    usuarios: registros.map((usuario) => {
+    usuarios: registros.map(({ identidadePublica, cadastroVitrine, ...usuario }) => {
       const perfisDoUsuario = perfisUsuarios
         .filter((item) => item.usuarioId === usuario.id)
         .map((item) => item.nome);
@@ -186,6 +198,20 @@ export async function listarUsuariosGestaoQuery(
       // mostrar um perfil diferente daquele que de fato governa o acesso.
       const perfil = escolherPerfilPrincipal(perfisDoUsuario);
       const vinculoPrincipal = vinculosDoUsuario[0];
+      // Prestador é quem tem cadastro ou quem se registrou para ser um e ainda
+      // não o preencheu. Cliente e Gestor puro não têm vitrine a informar.
+      const ehPrestador =
+        Boolean(cadastroVitrine) ||
+        tipoPrestadorDoPerfil(perfil as UsuarioGestao["perfil"]) !== null;
+      const situacao = ehPrestador
+        ? avaliarSituacaoVitrine({
+            statusConta: usuario.status,
+            emailVerificado: usuario.emailVerificado,
+            whatsappVerificado: usuario.whatsappVerificado,
+            identidadePublica,
+            perfil: cadastroVitrine,
+          })
+        : null;
       return {
         ...usuario,
         perfil: perfil as UsuarioGestao["perfil"],
@@ -200,6 +226,10 @@ export async function listarUsuariosGestaoQuery(
         empresaNome: vinculoPrincipal?.empresaNome ?? null,
         funcaoEmpresa: vinculoPrincipal?.funcao ?? null,
         totalVinculosAtivos: vinculosDoUsuario.length,
+        vitrine: situacao && {
+          naVitrine: situacao.naVitrine,
+          motivos: situacao.pendencias.map(({ motivoGestao }) => motivoGestao),
+        },
       };
     }),
     total,

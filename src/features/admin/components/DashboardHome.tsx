@@ -2,6 +2,8 @@ import { motion } from 'framer-motion';
 import type { ResumoDoPainelDTO } from '@/features/atendimentos/queries/painel-do-prestador';
 import { VISUAL_TIPO_COMUNICADO } from '@/features/comunicados/constants/comunicado';
 import type { ComunicadoDTO } from '@/features/comunicados/types/comunicado';
+import { AvisoPendenciasVitrine } from '@/features/perfis/components/AvisoPendenciasVitrine';
+import type { SituacaoVitrine } from '@/features/profissionais/types/situacao-vitrine';
 import { BannerConvites } from '@/features/atendimentos/components/prestador/BannerConvites';
 import { BannerOportunidades } from '@/features/oportunidades/components/prestador/BannerOportunidades';
 import { saudacaoDeBoasVindas } from '@/features/usuarios/lib/nome-de-tratamento';
@@ -158,7 +160,10 @@ export default function DashboardHome({
   reputacao,
   oportunidadesDisponiveis = 0,
   solicitacoesDiretas = 0,
+  situacaoVitrine,
 }: {
+  /** Publicação do perfil: com pendência, o aviso aparece no topo. */
+  situacaoVitrine?: SituacaoVitrine | null
   clientesAtivos: number
   nomeUsuario: string
   /**
@@ -328,6 +333,9 @@ export default function DashboardHome({
           Veja o resumo da sua atividade e mantenha o controle do seu negócio.
         </p>
       </motion.div>
+
+      {/* Pendência da própria conta, não destaque: não disputa o banner abaixo. */}
+      {situacaoVitrine && <AvisoPendenciasVitrine situacao={situacaoVitrine} />}
 
       {/*
         Um banner só, com três assuntos e uma ordem.

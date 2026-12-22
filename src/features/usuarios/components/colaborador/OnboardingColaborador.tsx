@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { GerenciadorAvatarProfissional } from "@/features/perfis/components/GerenciadorAvatarProfissional";
 import { useAuth } from "@/features/usuarios";
 import { consultarCep } from "../../actions/consultar-cep";
 import { salvarPerfilColaborador } from "../../actions/salvar-perfil-colaborador";
@@ -48,6 +49,7 @@ export function OnboardingColaborador({
   nome,
   email,
   whatsapp,
+  avatarUrl = null,
   dadosIniciais = {},
   modo = "cadastro",
 }: {
@@ -55,6 +57,8 @@ export function OnboardingColaborador({
   /** Nulo em conta criada só com celular. */
   email: string | null;
   whatsapp?: string | null;
+  /** Foto dos cards, gerenciada só em Meu Perfil (`modo="perfil"`). */
+  avatarUrl?: string | null;
   dadosIniciais?: Partial<PerfilColaboradorDTO>;
   /**
    * `cadastro`: primeira entrada, fora do painel, e ao salvar segue para /admin.
@@ -195,6 +199,19 @@ export function OnboardingColaborador({
             </p>
           </div>
 
+          {editando && (
+            <div className="mt-6 flex flex-col items-center gap-4 rounded-xl border border-amber-500/15 p-4 text-center sm:flex-row sm:text-left">
+              <GerenciadorAvatarProfissional urlInicial={avatarUrl} nome={nome} />
+              <div>
+                <h2 className="font-semibold">Foto de perfil</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Aparece no seu card e é necessária para o perfil ser exibido na
+                  busca de profissionais. Ela é salva assim que você envia.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="mt-6 grid gap-3 rounded-xl bg-muted p-4 sm:grid-cols-3">
             <div>
               <Label>Nome</Label>
@@ -316,6 +333,7 @@ export function OnboardingColaborador({
                       <span className="block text-xs text-muted-foreground">
                         Seu perfil e seus serviços aparecem em Profissionais para clientes da Vincis.
                         Desmarcado, você atua apenas nos escritórios que convidarem você.
+                        A foto de perfil também é necessária{editando ? "" : " e pode ser enviada em Meu Perfil, depois deste cadastro"}.
                       </span>
                     </span>
                   </label>

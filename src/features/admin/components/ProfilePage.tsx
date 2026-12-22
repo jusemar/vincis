@@ -7,6 +7,8 @@ import { obterMeuPerfilColaborador } from "@/features/usuarios/actions/salvar-pe
 import { OnboardingColaborador } from "@/features/usuarios/components/colaborador/OnboardingColaborador";
 import { AcessoConta } from "@/features/usuarios/components/google/AcessoConta";
 import { ProfessionalProfileContent } from "./ProfessionalProfileContent";
+import { CartaoSituacaoVitrine } from "@/features/perfis/components/CartaoSituacaoVitrine";
+import type { MinhaSituacaoVitrine } from "@/features/profissionais/types/situacao-vitrine";
 import { useAuth } from "@/features/usuarios";
 
 type DadosPerfil = NonNullable<
@@ -22,7 +24,12 @@ type DadosColaborador = NonNullable<
  * Cada action já valida o tipo da pessoa no servidor e devolve `null` quando
  * não é o caso, então basta usar o resultado que veio preenchido.
  */
-export default function ProfilePage() {
+export default function ProfilePage({
+  situacaoVitrine,
+}: {
+  /** Publicação do perfil, lida no servidor junto com o painel. */
+  situacaoVitrine?: MinhaSituacaoVitrine | null;
+}) {
   const { usuario } = useAuth();
   const [perfil, setPerfil] = useState<DadosPerfil | null>(null);
   const [colaborador, setColaborador] = useState<DadosColaborador | null>(null);
@@ -50,11 +57,15 @@ export default function ProfilePage() {
   if (colaborador) {
     return (
       <div className="space-y-6">
+        {situacaoVitrine && (
+          <CartaoSituacaoVitrine situacao={situacaoVitrine} className="max-w-4xl" />
+        )}
         <OnboardingColaborador
           modo="perfil"
           nome={usuario?.nome ?? "Colaborador"}
           email={usuario?.email ?? colaborador.emailProfissional}
           whatsapp={usuario?.whatsapp}
+          avatarUrl={colaborador.avatarUrl}
           dadosIniciais={{
             nomeAtuacao: colaborador.nomeAtuacao,
             areasAtuacao: colaborador.areasAtuacao,
@@ -73,6 +84,7 @@ export default function ProfilePage() {
             certificacoes: colaborador.certificacoes,
             valorHora: colaborador.valorHora,
             disponivelAtendimento: colaborador.disponivelAtendimento,
+            vitrinePublica: colaborador.vitrinePublica,
             regimesAtendidos: colaborador.regimesAtendidos as (
               | "mei"
               | "simples_nacional"
@@ -97,6 +109,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
+      {situacaoVitrine && <CartaoSituacaoVitrine situacao={situacaoVitrine} />}
       <ProfessionalProfileContent
         perfil={perfil}
         nome={usuario?.nome ?? "Profissional"}

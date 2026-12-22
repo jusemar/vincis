@@ -33,6 +33,7 @@ export default async function CadastroColaboradorRoute() {
         certificacoes: perfil.certificacoes,
         valorHora: perfil.valorHora,
         disponivelAtendimento: perfil.disponivelAtendimento,
+        vitrinePublica: perfil.vitrinePublica,
         regimesAtendidos: perfil.regimesAtendidos as (
           | "mei"
           | "simples_nacional"

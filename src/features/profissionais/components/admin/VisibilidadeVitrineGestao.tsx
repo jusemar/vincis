@@ -9,34 +9,28 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { alterarVisibilidadeVitrine } from '../../actions/visibilidade-vitrine'
-import { ehFotoPublicaValida } from '../../lib/vitrine-publica'
+import type { SituacaoVitrine } from '../../types/situacao-vitrine'
 
 /**
  * Visibilidade na vitrine pública, na tela do usuário da Gestão: mostra por que
- * o perfil está fora (sem foto, ocultado) e permite ocultar/recuperar.
+ * o perfil está fora (os mesmos motivos da lista) e permite ocultar/recuperar.
  */
 export function VisibilidadeVitrineGestao({
   usuarioId,
   ocultoEm,
   motivo,
-  avatarUrl,
-  fotoDestaqueUrl,
+  situacao,
   slugPublico,
-  identidadeEquipe = false,
 }: {
   usuarioId: string
   ocultoEm: Date | string | null
   motivo: string | null
-  avatarUrl: string | null
-  fotoDestaqueUrl: string | null
+  situacao: SituacaoVitrine
   slugPublico: string | null
-  /** Identidade pública "equipe Vincis": fora da vitrine por regra, sem perder permissões. */
-  identidadeEquipe?: boolean
 }) {
   const router = useRouter()
   const [pendente, iniciar] = useTransition()
   const [novoMotivo, setNovoMotivo] = useState('')
-  const semFoto = !ehFotoPublicaValida(avatarUrl) && !ehFotoPublicaValida(fotoDestaqueUrl)
 
   function alterar(ocultar: boolean) {
     iniciar(async () => {
@@ -61,20 +55,15 @@ export function VisibilidadeVitrineGestao({
         </div>
         <ul className="space-y-1 text-sm">
           <li>Endereço: {slugPublico ? <code>/profissionais/{slugPublico}</code> : 'ainda sem endereço amigável'}</li>
-          {identidadeEquipe ? (
-            <li>
-              Identidade: <strong>equipe Vincis</strong> — fora da busca de profissionais e do sitemap por regra.
-            </li>
-          ) : null}
-          <li>Foto pública: {semFoto ? 'ausente — fora da vitrine até o profissional enviar' : 'ok'}</li>
           <li>
-            Situação:{' '}
-            {ocultoEm ? (
-              <strong>ocultado pela Gestão{motivo ? ` — ${motivo}` : ''}</strong>
-            ) : (
-              'não ocultado'
-            )}
+            Situação: <strong>{situacao.naVitrine ? 'na vitrine' : 'fora da vitrine'}</strong>
           </li>
+          {situacao.pendencias.map((pendencia) => (
+            <li key={pendencia.chave} className="text-muted-foreground">
+              {pendencia.motivoGestao}
+              {pendencia.chave === 'liberacao_gestao' && motivo ? ` — ${motivo}` : ''}
+            </li>
+          ))}
         </ul>
         {ocultoEm ? (
           <Button type="button" variant="outline" className="gap-2" disabled={pendente} onClick={() => alterar(false)}>

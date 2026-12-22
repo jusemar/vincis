@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Camera, LoaderCircle, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -42,10 +43,17 @@ function iniciais(nome: string) {
  * `type="button"` porque este bloco vive dentro do `<form>` do perfil.
  */
 export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
+  const router = useRouter();
   const [url, setUrl] = useState(urlInicial);
   const inputRef = useRef<HTMLInputElement>(null);
   const { previa, enviando, removendo, ocupado, enviar, remover } =
-    useAvatarProfissional({ aoAlterar: setUrl });
+    useAvatarProfissional({
+      aoAlterar: (nova) => {
+        setUrl(nova);
+        // A foto decide se o perfil está na vitrine: relê a situação no servidor.
+        router.refresh();
+      },
+    });
 
   const imagem = previa ?? url;
 
@@ -116,9 +124,8 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
               <AlertDialogHeader>
                 <AlertDialogTitle>Remover foto de perfil?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Seu perfil público e o card na lista de profissionais passam a
-                  mostrar suas iniciais. Você pode enviar outra foto quando
-                  quiser.
+                  Sem foto, seu perfil deixa de aparecer na busca de
+                  profissionais. Você pode enviar outra quando quiser.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

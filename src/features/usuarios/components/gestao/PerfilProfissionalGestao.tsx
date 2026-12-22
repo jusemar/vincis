@@ -27,7 +27,7 @@ export function PerfilProfissionalGestao({ dados }: { dados: Dados }) {
     {/* Identidade pública: só contas de Gestor (equipe Vincis). Não mexe em permissões. */}
     {dados.ehGestor && <div className="mt-6"><IdentidadePublicaGestao usuarioId={dados.usuario.id} atual={dados.usuario.identidadePublica as IdentidadePublica}/></div>}
     {/* Vitrine pública: ocultar perfil de teste / recuperar. Nada é excluído. */}
-    {p && <div className="mt-6"><VisibilidadeVitrineGestao usuarioId={dados.usuario.id} ocultoEm={p.ocultoVitrineEm} motivo={p.motivoOcultacaoVitrine} avatarUrl={p.avatarUrl} fotoDestaqueUrl={p.fotoDestaqueUrl} slugPublico={p.slugPublico} identidadeEquipe={dados.usuario.identidadePublica === 'equipe_vincis'}/></div>}
+    {p && <div className="mt-6"><VisibilidadeVitrineGestao usuarioId={dados.usuario.id} ocultoEm={p.ocultoVitrineEm} motivo={p.motivoOcultacaoVitrine} situacao={dados.vitrine} slugPublico={p.slugPublico}/></div>}
     {/* Só contabilidade: o modelo comercial (Vincis × Autônomo) é definido aqui pelo Gestor. */}
     {p?.tipoProfissional === 'contabilidade' && <div className="mt-6"><ModeloContratacaoGestao usuarioId={dados.usuario.id} atual={p.modeloContratacao}/></div>}
     {/* Capacidade: só do contador parceiro Vincis (planos recorrentes da Vincis). */}

@@ -24,6 +24,8 @@ export type UsuarioGestao = {
   funcaoEmpresa: string | null;
   totalVinculosAtivos: number;
   ultimoLoginEm: string | null;
+  /** Publicação na busca pública. Nulo para quem não é prestador. */
+  vitrine: { naVitrine: boolean; motivos: string[] } | null;
 };
 
 export type ResultadoListaUsuarios = {

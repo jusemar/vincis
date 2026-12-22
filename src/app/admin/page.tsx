@@ -10,6 +10,7 @@ import { listarComunicadosDoMural } from '@/features/comunicados/queries/listar-
 import { contarDisponiveisPorOrigem } from '@/features/oportunidades/queries/listar-oportunidades-do-prestador'
 import { contarClientesAtivosProfissional } from '@/features/clientes/queries/listar-clientes'
 import { garantirEscritorioProfissional } from '@/features/empresas/lib/garantir-escritorio-profissional'
+import { obterSituacaoVitrineDoPerfil } from '@/features/perfis/queries/situacao-vitrine'
 import { obterSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 import { resolverAcessoUsuario } from '@/features/usuarios/queries/obter-destino-apos-login'
 
@@ -67,12 +68,13 @@ export default async function AdminRoute() {
   // tela de Oportunidades quando a pessoa vai até lá. O recorte por origem
   // acompanha porque o destaque diz coisas diferentes quando o Cliente escolheu
   // este Profissional no perfil dele.
-  const [resumoDoPainel, comunicados, painelDeAvaliacoes, oportunidades] =
+  const [resumoDoPainel, comunicados, painelDeAvaliacoes, oportunidades, situacaoVitrine] =
     await Promise.all([
       obterResumoDoPainel(usuario.id),
       listarComunicadosDoMural(acesso.perfil),
       obterPainelDeAvaliacoes(usuario.id),
       contarDisponiveisPorOrigem(usuario.id),
+      obterSituacaoVitrineDoPerfil(usuario.id),
     ])
 
   return (
@@ -85,6 +87,7 @@ export default async function AdminRoute() {
       painelDeAvaliacoes={painelDeAvaliacoes}
       oportunidadesDisponiveis={oportunidades.total}
       solicitacoesDiretas={oportunidades.diretas}
+      situacaoVitrine={situacaoVitrine}
     />
   )
 }

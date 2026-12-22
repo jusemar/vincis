@@ -213,6 +213,31 @@ export function GestaoUsuariosPage({
     );
   }
 
+  /** Publicação na busca pública e, quando fora, o que impede. */
+  function SituacaoNaVitrine({ usuario }: { usuario: UsuarioGestao }) {
+    if (!usuario.vitrine) return null;
+    const { naVitrine, motivos } = usuario.vitrine;
+    return (
+      <div className="space-y-1 whitespace-normal">
+        <Badge
+          variant="outline"
+          className={
+            naVitrine
+              ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+              : "border-amber-500/40 text-amber-700 dark:text-amber-400"
+          }
+        >
+          {naVitrine ? "Na vitrine" : "Fora da vitrine"}
+        </Badge>
+        {motivos.map((motivo) => (
+          <p key={motivo} className="text-xs text-muted-foreground">
+            {motivo}
+          </p>
+        ))}
+      </div>
+    );
+  }
+
   function AcoesUsuario({ usuario }: { usuario: UsuarioGestao }) {
     const gestor = ehGestorPlataforma(usuario.perfil);
     // A ação só faz sentido para quem ainda não comprovou identidade e tem
@@ -491,6 +516,9 @@ export function GestaoUsuariosPage({
                             >
                               {STATUS[usuario.status]}
                             </Badge>
+                            <div className="mt-1 max-w-44">
+                              <SituacaoNaVitrine usuario={usuario} />
+                            </div>
                           </TableCell>
                           <TableCell>
                             <BadgeVerificacao usuario={usuario} />
@@ -551,6 +579,14 @@ export function GestaoUsuariosPage({
                           </p>
                           {STATUS[usuario.status]}
                         </div>
+                        {usuario.vitrine && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              Vitrine
+                            </p>
+                            <SituacaoNaVitrine usuario={usuario} />
+                          </div>
+                        )}
                         <div>
                           <p className="text-xs text-muted-foreground">
                             Verificação

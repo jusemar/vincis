@@ -207,7 +207,7 @@ export const CAPITULOS_USUARIOS: CapituloManual[] = [
           ['**Financeiro**', 'Transações e receita por mês — todos fictícios.', { situacao: 'visual' }],
           ['**Avaliações**', 'Média, distribuição e comentários reais recebidos dos Clientes. Um bloco de “conquistas recentes” ao lado é fictício.', { situacao: 'parcial' }],
           ['**Meus preços**', 'Tabela de preços própria, com rascunho, prévia, publicar e despublicar.', { situacao: 'pronto' }],
-          ['**Meu Perfil**', 'Dados do cadastro e catálogo de serviços (até 5 serviços). A vitrine pública também pode ser editada diretamente na página pública do perfil, quando o próprio dono a abre logado.', { situacao: 'pronto' }],
+          ['**Meu Perfil**', 'Dados do cadastro, foto e catálogo de serviços (até 5 serviços). Mostra se o perfil está publicado e o que falta para publicar. A vitrine pública também pode ser editada diretamente na página pública do perfil, quando o próprio dono a abre logado.', { situacao: 'pronto' }],
           ['**Conquistas**', 'Medalhas e metas fictícias.', { situacao: 'visual' }],
         ],
       },

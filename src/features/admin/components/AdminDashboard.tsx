@@ -21,6 +21,7 @@ import type { ConsultoriaDoPrestadorDTO2 } from "@/features/consultorias/types/a
 import type { Protocol } from "../types/atendimentos";
 import type { ResumoDoPainelDTO } from "@/features/atendimentos/queries/painel-do-prestador";
 import type { ComunicadoDTO } from "@/features/comunicados/types/comunicado";
+import type { MinhaSituacaoVitrine } from "@/features/profissionais/types/situacao-vitrine";
 import type { PainelDeAvaliacoesDTO } from "@/features/avaliacoes/queries/painel-de-avaliacoes";
 
 export default function AdminDashboard({
@@ -32,6 +33,7 @@ export default function AdminDashboard({
   painelDeAvaliacoes,
   oportunidadesDisponiveis = 0,
   solicitacoesDiretas = 0,
+  situacaoVitrine,
 }: {
   clientesAtivos: number
   /**
@@ -69,6 +71,8 @@ export default function AdminDashboard({
   atendimentosReais?: Protocol[]
   /** Consultorias agendadas deste Profissional, da mais próxima em diante. */
   consultorias?: ConsultoriaDoPrestadorDTO2[]
+  /** O perfil está na vitrine? Alimenta o aviso do Dashboard e Meu Perfil. */
+  situacaoVitrine?: MinhaSituacaoVitrine | null
 }) {
   const searchParams = useSearchParams();
   const paginaPedida = searchParams.get("pagina") || "dashboard";
@@ -96,6 +100,7 @@ export default function AdminDashboard({
             reputacao={reputacao}
             oportunidadesDisponiveis={oportunidadesDisponiveis}
             solicitacoesDiretas={solicitacoesDiretas}
+            situacaoVitrine={situacaoVitrine}
           />
         );
       case "clients":
@@ -120,7 +125,7 @@ export default function AdminDashboard({
       case "reviews":
         return <ReviewsPage painel={painelDeAvaliacoes} />;
       case "profile":
-        return <ProfilePage />;
+        return <ProfilePage situacaoVitrine={situacaoVitrine} />;
       case "team":
         return <EquipeEscritorioPage />;
       case "achievements":
@@ -135,6 +140,7 @@ export default function AdminDashboard({
             reputacao={reputacao}
             oportunidadesDisponiveis={oportunidadesDisponiveis}
             solicitacoesDiretas={solicitacoesDiretas}
+            situacaoVitrine={situacaoVitrine}
           />
         );
     }
