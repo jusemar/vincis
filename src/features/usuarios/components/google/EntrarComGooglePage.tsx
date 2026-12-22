@@ -8,6 +8,7 @@ import { cancelarEntradaGoogle } from '../../actions/google'
 import { reenviarConfirmacaoEmail } from '../../actions/reenviar-confirmacao-email'
 import type { EstadoPendencia } from '../../lib/google/pendencias'
 import { CascaAutenticacao } from '../CascaAutenticacao'
+import type { Papel } from '../ModalCadastro'
 import { CadastroGoogle } from './CadastroGoogle'
 import { Aviso, CLASSES_BOTAO, CLASSES_BOTAO_SECUNDARIO, CLASSES_LINK } from './partes'
 import { VincularGoogle } from './VincularGoogle'
@@ -15,7 +16,7 @@ import { VincularGoogle } from './VincularGoogle'
 export type TelaGoogle = EstadoPendencia['situacao'] | 'manual' | 'confirmar_email' | 'expirada'
 
 const TEXTOS: Record<TelaGoogle, { titulo: string; descricao: string; Icone: typeof UserPlus }> = {
-  nova: { titulo: 'Criar sua conta', descricao: 'Falta pouco: escolha o tipo de conta e complete seus dados.', Icone: UserPlus },
+  nova: { titulo: 'Criar sua conta', descricao: 'Falta pouco: confira o tipo de conta e complete seus dados.', Icone: UserPlus },
   vincular: { titulo: 'Esta conta é sua?', descricao: 'Já existe uma conta Vincis com este e-mail. Confirme com um código para entrar com o Google.', Icone: ShieldCheck },
   manual: { titulo: 'Usar sua conta Vincis', descricao: 'Informe os dados da sua conta e confirme com um código. Não é preciso digitar a senha.', Icone: ShieldCheck },
   sem_canal: { titulo: 'Confirme sua conta primeiro', descricao: 'Já existe uma conta Vincis com este e-mail, mas ela ainda não tem celular nem e-mail confirmado.', Icone: MailCheck },
@@ -28,11 +29,14 @@ export function EntrarComGooglePage({
   pendencia,
   telaInicial,
   etapaInicial,
+  tipoInicial,
   minhaConta,
 }: {
   pendencia: EstadoPendencia | null
   telaInicial?: TelaGoogle
   etapaInicial?: 'canal' | 'codigo'
+  /** Tipo de conta já escolhido no cadastro, antes de ir ao Google. */
+  tipoInicial?: Papel | null
   /** Presente quando o pedido saiu de "Minha conta", com a pessoa já conectada. */
   minhaConta?: string
 }) {
@@ -97,6 +101,7 @@ export function EntrarComGooglePage({
             {tela === 'nova' && pendencia ? (
               <CadastroGoogle
                 nomeInicial={pendencia.nome}
+                tipoInicial={tipoInicial}
                 onJaTenhoConta={abrirManual}
                 onRecomecar={recomecar}
                 onSucesso={(r) => {

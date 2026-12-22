@@ -10,6 +10,7 @@ import {
   type ConfiguracaoGoogle,
 } from '@/integracoes/google/configuracao'
 import { COOKIE_SESSAO } from '../../constants/sessao'
+import { lerTipoConta } from '../../schemas/google'
 import { mesmaOrigem, respostaAuth } from '../auth-http'
 import { criarTransacaoOauth, finalizarTransacaoOauth } from '../identidades/transacoes-oauth'
 import { validarSessaoServidor } from '../sessao-servidor'
@@ -68,7 +69,11 @@ export async function iniciarGoogle(req: NextRequest) {
     const { autorizacaoGoogle } = await import('@/integracoes/google/oidc')
     const prova = await criarTransacaoOauth(login)
     const url = await autorizacaoGoogle(c, prova)
-    return temporario(NextResponse.redirect(url, { status: 303, headers: privado }), c, prova.navegador)
+    // O tipo escolhido no cadastro acompanha a prova no mesmo cookie HttpOnly:
+    // não passa pelo Google nem altera a transação.
+    const tipo = lerTipoConta(req.nextUrl.searchParams.get('tipo'))
+    const valor = tipo ? `${prova.navegador}.${tipo}` : prova.navegador
+    return temporario(NextResponse.redirect(url, { status: 303, headers: privado }), c, valor)
   } catch {
     return recusarNavegacao(req, c, 503, entrada('falha'))
   }
@@ -101,7 +106,7 @@ export async function iniciarVinculoGoogle(req: NextRequest) {
 function lerProva(req: NextRequest, c: ConfiguracaoGoogle) {
   const params = req.nextUrl.searchParams
   const estado = params.get('state')
-  const navegador = req.cookies.get(nomeCookie(c))?.value
+  const [navegador, tipo] = req.cookies.get(nomeCookie(c))?.value.split('.') ?? []
   if (
     !estado ||
     !navegador ||
@@ -109,7 +114,7 @@ function lerProva(req: NextRequest, c: ConfiguracaoGoogle) {
     ![estado, navegador].every((s) => /^[a-f0-9]{64}$/.test(s))
   )
     return null
-  return { estado, navegador }
+  return { estado, navegador, tipo: lerTipoConta(tipo) }
 }
 
 // A navegação externa pode omitir a sessão Strict. Somente o POST do próprio
@@ -197,7 +202,7 @@ export async function concluirGoogle(req: NextRequest) {
       const { email } = identidade
       if (!email) return voltar(c, entrada('falha'))
       const segredo = await criarPendenciaGoogle({ ...identidade, email })
-      const res = voltar(c, '/entrar-google')
+      const res = voltar(c, prova.tipo ? `/entrar-google?tipo=${prova.tipo}` : '/entrar-google')
       res.cookies.set(nomeCookiePendencia(c), segredo, opcoesCookiePendencia(c))
       return res
     }

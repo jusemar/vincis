@@ -34,6 +34,12 @@ export type Papel = 'cliente' | 'profissional' | 'colaborador'
  */
 const ID_FORM_CADASTRO = 'form-cadastro-vincis'
 
+export const NOMES_PAPEL: Record<Papel, string> = {
+  cliente: 'Cliente',
+  profissional: 'Profissional',
+  colaborador: 'Colaborador',
+}
+
 export const OPCOES_PAPEL: Array<{
   papel: Papel
   titulo: string
@@ -71,6 +77,27 @@ export const OPCOES_PAPEL: Array<{
  */
 const CLASSES_CAMPO =
   'w-full h-11 rounded-xl border border-input bg-background px-3 text-base sm:text-sm text-foreground transition-shadow focus:outline-none focus:border-ring focus:shadow-[0_0_0_3px_hsl(var(--ring)/0.2)]'
+
+function Separador({ children }: { children: string }) {
+  return (
+    <div className="relative py-1">
+      <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/40" /></div>
+      <div className="relative flex justify-center text-xs uppercase">
+        <span className="bg-card px-3 text-center tracking-wider text-muted-foreground">{children}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Google com o tipo de conta já escolhido, antes do cadastro tradicional. */
+function GoogleComTipo({ papel, separador }: { papel: Papel; separador: string }) {
+  return (
+    <>
+      <BotaoGoogle disponivel acao={`/api/auth/google/iniciar?tipo=${papel}`} />
+      <Separador>{separador}</Separador>
+    </>
+  )
+}
 
 export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastroProps) {
   const [step, setStep] = useState<Step>('papel')
@@ -224,7 +251,7 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
   }
 
   const titulo = step === 'confirmacao' ? 'Verifique seu e-mail' : 'Criar conta'
-  const tipoConta = papel === 'cliente' ? 'Cliente' : papel === 'colaborador' ? 'Colaborador' : 'Profissional'
+  const tipoConta = NOMES_PAPEL[papel ?? 'profissional']
 
   const descricao =
     step === 'papel'
@@ -333,15 +360,10 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
               </button>
             ))}
 
-            {/* O tipo de conta é escolhido depois de o Google confirmar quem é. */}
+            {/* Atalho sem tipo: ele é escolhido depois de o Google confirmar quem é. */}
             {google ? (
               <>
-                <div className="relative py-1">
-                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/40" /></div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-3 tracking-wider text-muted-foreground">ou</span>
-                  </div>
-                </div>
+                <Separador>ou</Separador>
                 <BotaoGoogle disponivel />
               </>
             ) : null}
@@ -370,6 +392,7 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
             role="group"
             aria-label="Forma de cadastro"
           >
+            {google && papel ? <GoogleComTipo papel={papel} separador="ou cadastre-se com e-mail ou celular" /> : null}
             {(
               [
                 { valor: 'formulario', titulo: 'Cadastrar com e-mail', texto: 'Confirmação pelo link que enviamos ao seu e-mail', Icone: Mail },
@@ -427,6 +450,8 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
                 <span className="min-w-0 break-words">{erro}</span>
               </div>
             )}
+
+            {google && papel ? <GoogleComTipo papel={papel} separador="ou cadastre-se com e-mail" /> : null}
 
             <div className="glass space-y-4 rounded-2xl border border-border/40 p-4 sm:p-5">
               <div className="space-y-2">

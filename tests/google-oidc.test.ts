@@ -140,13 +140,15 @@ function pedido(url = base + '/api/auth/google/iniciar', cookie = '', origin = b
     headers: { host: 'localhost:5173', origin, cookie, 'x-real-ip': '192.0.2.' + ip },
   })
 }
-async function abrir(como = '') {
-  const r = await (como ? vincular : iniciar)(pedido(undefined, como))
+async function abrir(como = '', tipo = '') {
+  const inicio = tipo ? base + '/api/auth/google/iniciar?tipo=' + encodeURIComponent(tipo) : undefined
+  const r = await (como ? vincular : iniciar)(pedido(inicio, como))
   expect(r.status).toBe(303)
   const destino = new URL(r.headers.get('location')!)
   expect(destino.origin + destino.pathname).toBe(issuer + '/o/oauth2/v2/auth')
   const p = destino.searchParams
   expect(p.get('scope')).toBe('openid email profile')
+  if (tipo) expect(destino.href).not.toContain(tipo)
   expect(p.get('code_challenge_method')).toBe('S256')
   const estado = p.get('state')!
   hashes.push(hashSegredo(estado))
@@ -212,6 +214,40 @@ it.each(['nova', 'coincidente'])('não cadastra nem vincula identidade %s', asyn
   await db.delete(googlePendencias).where(eq(googlePendencias.provaHash, hashSegredo(prova.value)))
   expect(await db.$count(usuarios)).toBe(antes)
   expect(await db.$count(identidadesExternas, eq(identidadesExternas.sub, String(claims.sub)))).toBe(0)
+})
+it.each([
+  ['cliente', '?tipo=cliente'],
+  ['profissional', '?tipo=profissional'],
+  ['colaborador', '?tipo=colaborador'],
+  // Tipo que o cadastro não oferece é ignorado, sem interromper a entrada.
+  ['gestor_vincis', ''],
+  ['cliente.x&next=https://example.invalid', ''],
+])('conta nova: leva o tipo %s até a tela final', async (tipo, query) => {
+  const antes = await db.$count(usuarios)
+  const fluxo = await abrir('', tipo)
+  Object.assign(claims, { sub: randomUUID(), email: 'tipo' + sufixo, email_verified: true })
+  const res = await fluxo.post()
+  expect(res.headers.get('location')).toBe(base + '/entrar-google' + query)
+  expect(res.cookies.has(sessao)).toBe(false)
+  const prova = res.cookies.get('vincis_google_pendencia')!
+  await db.delete(googlePendencias).where(eq(googlePendencias.provaHash, hashSegredo(prova.value)))
+  expect(await db.$count(usuarios)).toBe(antes)
+})
+it('quem já tem conta entra direto e o tipo escolhido não muda o perfil', async () => {
+  const fluxo = await abrir('', 'profissional')
+  claims.sub = 'cliente'
+  const res = await fluxo.post()
+  expect(res.headers.get('location')).toBe(base + '/cliente')
+  expect(res.cookies.has(sessao)).toBe(true)
+})
+it('cookie com tipo adulterado não vale como tipo', async () => {
+  const f = await abrir('', 'cliente')
+  const cookie = f.cookie.replace('.cliente', '.gestor_vincis')
+  Object.assign(claims, { sub: randomUUID(), email: 'tipo' + sufixo, email_verified: true })
+  const res = await concluir(pedido(f.url, cookie))
+  expect(res.headers.get('location')).toBe(base + '/entrar-google')
+  const prova = res.cookies.get('vincis_google_pendencia')!
+  await db.delete(googlePendencias).where(eq(googlePendencias.provaHash, hashSegredo(prova.value)))
 })
 it.each([
   ['iss', 'https://example.invalid'],

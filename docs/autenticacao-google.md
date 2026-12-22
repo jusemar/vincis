@@ -73,7 +73,10 @@ A tabela `google_pendencias` (migration 0091) guarda a identidade comprovada por
 banco guarda o hash. A pendência serve uma única vez.
 
 - **Conta nova.** A pessoa escolhe cliente, profissional ou colaborador, confere
-  o nome e informa o celular. A conta nasce sem senha. Usuário e vínculo são
+  o nome e informa o celular. Quem já escolheu o tipo no modal de cadastro não
+  escolhe de novo: ele vai em `?tipo=` no início, acompanha a prova no cookie
+  temporário e volta em `/entrar-google?tipo=`. Só preenche a tela, pode ser
+  trocado nela e é validado outra vez na criação da conta. A conta nasce sem senha. Usuário e vínculo são
   gravados na mesma instrução SQL, exigência das chaves da 0090.
 - **E-mail da conta nova.** Só é confirmado quando `email_verified` é `true` e o
   Google administra o endereço: domínio `@gmail.com` ou claim `hd` presente. Nos
