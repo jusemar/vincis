@@ -10,6 +10,7 @@ import {
   LogOut,
   ChevronDown,
 } from 'lucide-react';
+import BotaoIrParaSite from '@/components/shared/BotaoIrParaSite';
 import ThemeToggle from '@/components/shared/ThemeToggle';
 import { useAuth } from '@/features/usuarios';
 import {
@@ -218,6 +219,7 @@ export default function AdminHeader({
       </div>
 
       <div className="flex items-center gap-2">
+        <BotaoIrParaSite />
         <ThemeToggle />
 
         <div className="relative">

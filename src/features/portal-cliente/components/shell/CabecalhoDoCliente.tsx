@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, LogOut, Menu, UserRound } from 'lucide-react'
+import BotaoIrParaSite from '@/components/shared/BotaoIrParaSite'
 import ThemeToggle from '@/components/shared/ThemeToggle'
 import { useAuth } from '@/features/usuarios'
 import { cn } from '@/lib/utils'
@@ -106,6 +107,7 @@ export function CabecalhoDoCliente({ onAbrirMenu }: { onAbrirMenu: () => void })
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <BotaoIrParaSite />
         <ThemeToggle />
 
         <div className="relative">

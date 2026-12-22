@@ -42,7 +42,7 @@ function areasDoPerfil(perfil: PerfilTipo, ehGestor: boolean) {
     }
   }
   return {
-    painel: { rotulo: 'Área do Cliente', href: '/cliente' },
+    painel: { rotulo: 'Meu painel', href: '/cliente' },
     conta: { rotulo: 'Minha conta', href: '/cliente/conta' },
   }
 }
@@ -117,74 +117,76 @@ export function MenuUsuarioPublico({
   }
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setAberto(!aberto)}
-        // No desktop estreito o botão mostra só as iniciais; sem o rótulo ele
-        // ficaria sem nome acessível para leitor de tela.
-        aria-label="Abrir menu da conta"
-        aria-expanded={aberto}
-        className="glass flex items-center gap-2 rounded-xl border border-border/40 px-3 py-2 text-sm font-medium text-foreground/80 transition-all hover:border-primary/40 hover:text-primary"
+    <>
+      {/* Fora do menu da conta: voltar ao painel é a ação mais comum aqui. */}
+      <Link
+        href={areas.painel.href}
+        className="glass flex items-center gap-2 whitespace-nowrap rounded-xl border border-primary/40 px-4 py-2 text-sm font-medium text-primary transition-all hover:bg-primary hover:text-primary-foreground"
       >
-        <span className="flex size-7 items-center justify-center rounded-full bg-gradient-gold text-xs font-bold text-on-gradient">
-          {iniciais(usuario.nome)}
-        </span>
-        <span className="hidden max-w-32 truncate lg:inline">
-          {usuario.nome.split(/\s+/)[0]}
-        </span>
-        <ChevronDown className="h-4 w-4" />
-      </button>
+        <LayoutDashboard className="h-4 w-4" aria-hidden />
+        {areas.painel.rotulo}
+      </Link>
+      <div className="relative">
+        <button
+          onClick={() => setAberto(!aberto)}
+          // No desktop estreito o botão mostra só as iniciais; sem o rótulo ele
+          // ficaria sem nome acessível para leitor de tela.
+          aria-label="Abrir menu da conta"
+          aria-expanded={aberto}
+          className="glass flex items-center gap-2 rounded-xl border border-border/40 px-3 py-2 text-sm font-medium text-foreground/80 transition-all hover:border-primary/40 hover:text-primary"
+        >
+          <span className="flex size-7 items-center justify-center rounded-full bg-gradient-gold text-xs font-bold text-on-gradient">
+            {iniciais(usuario.nome)}
+          </span>
+          <span className="hidden max-w-32 truncate xl:inline">
+            {usuario.nome.split(/\s+/)[0]}
+          </span>
+          <ChevronDown className="h-4 w-4" />
+        </button>
 
-      <AnimatePresence>
-        {aberto && (
-          <>
-            <div
-              className="fixed inset-0 z-40"
-              onClick={() => setAberto(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-xl border bg-card shadow-xl"
-            >
-              <div className="border-b p-4">
-                <p className="truncate text-sm font-medium">{usuario.nome}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {usuario.email}
-                </p>
-              </div>
-              <div className="p-2">
-                <Link
-                  href={areas.painel.href}
-                  onClick={() => setAberto(false)}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-accent"
-                >
-                  <LayoutDashboard className="h-4 w-4" />
-                  {areas.painel.rotulo}
-                </Link>
-                <Link
-                  href={areas.conta.href}
-                  onClick={() => setAberto(false)}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-accent"
-                >
-                  <User className="h-4 w-4" />
-                  {areas.conta.rotulo}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void sair()}
-                  disabled={saindo}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {saindo ? 'Saindo...' : 'Sair'}
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </div>
+        <AnimatePresence>
+          {aberto && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setAberto(false)}
+              />
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-xl border bg-card shadow-xl"
+              >
+                <div className="border-b p-4">
+                  <p className="truncate text-sm font-medium">{usuario.nome}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {usuario.email}
+                  </p>
+                </div>
+                <div className="p-2">
+                  <Link
+                    href={areas.conta.href}
+                    onClick={() => setAberto(false)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-accent"
+                  >
+                    <User className="h-4 w-4" />
+                    {areas.conta.rotulo}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void sair()}
+                    disabled={saindo}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {saindo ? 'Saindo...' : 'Sair'}
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
   )
 }
