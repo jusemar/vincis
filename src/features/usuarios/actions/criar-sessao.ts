@@ -11,7 +11,11 @@ type CriarSessaoParams = {
   userAgent?: string
 }
 
-export async function criarSessao(params: CriarSessaoParams): Promise<ResultadoSessao> {
+// Uma entrada externa pode gravar a sessão e sua auditoria na mesma transação.
+export async function criarSessao(
+  params: CriarSessaoParams,
+  executor: Pick<typeof db, 'insert'> = db,
+): Promise<ResultadoSessao> {
   const { usuarioId, ip, userAgent } = params
 
   if (!usuarioId) {
@@ -26,7 +30,7 @@ export async function criarSessao(params: CriarSessaoParams): Promise<ResultadoS
   const expiraEm = new Date()
   expiraEm.setHours(expiraEm.getHours() + TEMPO_EXPIRACAO_HORAS)
 
-  await db.insert(sessoesUsuario).values({
+  await executor.insert(sessoesUsuario).values({
     usuarioId,
     tokenHash: hash,
     ip: ip ?? null,

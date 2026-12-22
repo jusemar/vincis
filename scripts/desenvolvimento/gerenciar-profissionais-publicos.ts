@@ -1,4 +1,4 @@
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, ne, isNotNull, or } from "drizzle-orm";
 import { db } from "../../src/db/connection";
 import {
   clienteAtribuicoes,
@@ -228,7 +228,7 @@ async function criar() {
       .where(eq(usuarios.email, email))
       .limit(1);
     if (existente) {
-      await db
+      const [atualizado] = await db
         .update(usuarios)
         .set({
           senhaHash,
@@ -236,8 +236,9 @@ async function criar() {
           emailVerificado: true,
           emailVerificadoEm: new Date(),
         })
-        .where(eq(usuarios.id, existente.id));
-      imprimirCredenciais(m);
+        .where(and(eq(usuarios.id, existente.id), isNotNull(usuarios.senhaHash), ne(usuarios.status, 'bloqueado')))
+        .returning({ id: usuarios.id });
+      if (atualizado) imprimirCredenciais(m);
       continue;
     }
     await db.transaction(async (tx) => {

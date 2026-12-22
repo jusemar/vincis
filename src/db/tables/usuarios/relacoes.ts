@@ -1,3 +1,5 @@
+import { transacoesOauth } from '../transacoes_oauth/tabela'
+import { identidadesExternas } from '../usuarios_identidades_externas/tabela'
 import { relations } from 'drizzle-orm'
 import { usuarios } from './tabela'
 import { empresas } from '../empresas/tabela'
@@ -13,6 +15,8 @@ export const usuariosRelations = relations(usuarios, ({ one, many }) => ({
     references: [empresas.id],
   }),
   usuariosPerfis: many(usuariosPerfis),
+  identidadesExternas: many(identidadesExternas),
+  transacoesOauth: many(transacoesOauth),
   sessoesUsuario: many(sessoesUsuario),
   empresasMembros: many(empresaMembros),
   perfilProfissional: one(perfisProfissionais),

@@ -7,6 +7,18 @@ import { eventosAuditoria } from '@/db/schema'
  * varie entre chamadas e as consultas de auditoria continuem confiáveis.
  */
 export const ACOES_AUDITORIA = {
+  googleInicio: 'google_inicio',
+  googleRetorno: 'google_retorno',
+  googleLogin: 'google_login',
+  googleVinculoSolicitado: 'google_vinculo_codigo_solicitado',
+  googleVinculoErro: 'google_vinculo_codigo_incorreto',
+  googleVinculado: 'google_vinculado',
+  contaCriadaPorGoogle: 'conta_criada_por_google',
+  googleDesvinculado: 'google_desvinculado',
+  googleDesvinculoErro: 'google_desvinculo_senha_incorreta',
+  senhaCriacaoSolicitada: 'senha_criacao_codigo_solicitado',
+  senhaCriacaoErro: 'senha_criacao_codigo_incorreto',
+  senhaCriada: 'senha_criada_na_conta',
   contaVerificadaViaWhatsappGestao: 'conta_verificada_via_whatsapp_gestao',
   atendimentoCriado: 'atendimento_criado',
   arquivoAnexadoAoAtendimento: 'arquivo_anexado_ao_atendimento',

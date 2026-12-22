@@ -1,29 +1,21 @@
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
+import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from 'react'
 import type { AuthContextType, DadosUsuarioAutenticado, ResultadoLogin, ResultadoPadrao } from '../types'
 import type { LoginDTO } from '../schemas/login'
-import { recuperarSessao, salvarSessao, removerSessao } from '../lib/sessao-storage'
+import { removerSessaoLegada } from '../lib/sessao-storage'
 import { useHidratado } from '@/hooks/useHidratado'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-/**
- * Uma sessão inválida e uma rede fora do ar não são a mesma coisa.
- *
- * O servidor responde 401 ou 403 quando o token não vale mais — aí a sessão
- * guardada é lixo e sai. Qualquer outra falha (servidor sem resposta, 500,
- * conexão caindo no meio) diz apenas que **não foi possível conferir**, e
- * apagar a sessão nesse caso desloga quem estava legitimamente autenticado por
- * causa de um soluço de rede. Este tipo separa os dois desfechos para que o
- * segundo vire um estado com botão de tentar de novo.
- */
+// Falhas de rede são recuperáveis. Só 401/403 confirmam sessão indisponível
+// por falta de acesso, sem depender de estado persistido no navegador.
 type ConferenciaDaSessao =
   | { situacao: 'valida'; usuario: DadosUsuarioAutenticado }
   | { situacao: 'invalida' }
   | { situacao: 'indisponivel' }
 
-async function conferirSessao(token: string): Promise<ConferenciaDaSessao> {
+async function conferirSessao(): Promise<ConferenciaDaSessao> {
   try {
-    const res = await fetch(`/api/auth/sessao?token=${token}`)
+    const res = await fetch('/api/auth/sessao', { cache: 'no-store' })
     if (res.status === 401 || res.status === 403) return { situacao: 'invalida' }
     if (!res.ok) return { situacao: 'indisponivel' }
 
@@ -38,14 +30,11 @@ async function conferirSessao(token: string): Promise<ConferenciaDaSessao> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<DadosUsuarioAutenticado | null>(null)
-  const [tokenSessao, setTokenSessao] = useState<string | null>(null)
+  const consultaAtual = useRef<symbol | null>(null)
+  const canal = useRef<BroadcastChannel | null>(null)
   const [estaCarregando, setEstaCarregando] = useState(true)
   const [erroSessao, setErroSessao] = useState(false)
 
-  /**
-   * Aplica o desfecho da conferência. Só a resposta explícita do servidor
-   * apaga a sessão guardada.
-   */
   const aplicarConferencia = useCallback((resultado: ConferenciaDaSessao) => {
     if (resultado.situacao === 'valida') {
       setUsuario(resultado.usuario)
@@ -53,9 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     if (resultado.situacao === 'invalida') {
-      removerSessao()
       setUsuario(null)
-      setTokenSessao(null)
       setErroSessao(false)
       return
     }
@@ -63,53 +50,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setErroSessao(true)
   }, [])
 
-  useEffect(() => {
-    let cancelado = false
-
-    const init = async () => {
-      try {
-        // `recuperarSessao` toca o localStorage, que **lança** em janela
-        // anônima e em navegadores com dados de site bloqueados. Sem este
-        // `try`, a exceção escapava para uma promessa que ninguém observava e
-        // o `finally` abaixo nunca acontecia: a aplicação inteira ficava
-        // carregando para sempre, sem erro nenhum no console do servidor.
-        const sessaoSalva = recuperarSessao()
-        if (!sessaoSalva) return
-
-        setTokenSessao(sessaoSalva.token)
-        const resultado = await conferirSessao(sessaoSalva.token)
-        if (!cancelado) aplicarConferencia(resultado)
-      } finally {
-        // O carregamento termina em toda saída possível desta função. É a
-        // única garantia que impede uma tela de espera sem fim.
-        if (!cancelado) setEstaCarregando(false)
-      }
-    }
-
-    void init()
-    return () => {
-      cancelado = true
-    }
-  }, [aplicarConferencia])
-
   const refreshSession = useCallback(async () => {
-    let sessaoSalva: ReturnType<typeof recuperarSessao> = null
-    try {
-      sessaoSalva = recuperarSessao()
-    } catch {
-      sessaoSalva = null
-    }
-
-    if (!sessaoSalva) {
-      setUsuario(null)
-      setTokenSessao(null)
-      setErroSessao(false)
-      return
-    }
-
-    setTokenSessao(sessaoSalva.token)
-    aplicarConferencia(await conferirSessao(sessaoSalva.token))
+    // Uma conferência lenta não pode desfazer um login ou logout posterior.
+    const consulta = Symbol()
+    consultaAtual.current = consulta
+    const resultado = await conferirSessao()
+    if (consulta !== consultaAtual.current) return
+    aplicarConferencia(resultado)
+    setEstaCarregando(false)
   }, [aplicarConferencia])
+
+  useEffect(() => {
+    removerSessaoLegada()
+    void refreshSession()
+
+    // A troca de identidade também invalida dados de empresa e componentes
+    // renderizados no servidor nas outras abas. Nenhum segredo trafega aqui.
+    const recarregar = () => window.location.reload()
+    try {
+      canal.current = new BroadcastChannel('vincis-auth')
+      canal.current.onmessage = recarregar
+    } catch {
+      // Em contexto restrito o navegador pode bloquear canais entre abas.
+      window.addEventListener('focus', refreshSession)
+    }
+    const aoVoltar = (evento: PageTransitionEvent) => {
+      if (evento.persisted) recarregar()
+    }
+    window.addEventListener('pageshow', aoVoltar)
+    return () => {
+      consultaAtual.current = null
+      canal.current?.close()
+      canal.current = null
+      window.removeEventListener('pageshow', aoVoltar)
+      window.removeEventListener('focus', refreshSession)
+    }
+  }, [refreshSession])
 
   const login = useCallback(async (dados: LoginDTO): Promise<ResultadoLogin> => {
     let res: Response
@@ -131,9 +107,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       if (data.sucesso && data.dados) {
         setUsuario(data.dados.usuario)
-        setTokenSessao(data.dados.tokenSessao)
+        consultaAtual.current = null
+        setEstaCarregando(false)
         setErroSessao(false)
-        salvarSessao(data.dados.tokenSessao, new Date(data.dados.expiraEm))
+        removerSessaoLegada()
+        canal.current?.postMessage('login')
         return {
           sucesso: true,
           mensagem: data.mensagem,
@@ -155,33 +133,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async (): Promise<ResultadoPadrao> => {
     try {
-      if (tokenSessao) {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tokenSessao }),
-        })
-      }
+      const resposta = await fetch('/api/auth/logout', { method: 'POST' })
+      if (!resposta.ok) throw new Error('Falha ao encerrar sessão')
     } catch {
-      // falha no servidor não impede logout local
+      // O cookie é HttpOnly. Sem confirmação do servidor não houve logout seguro.
+      return { sucesso: false, mensagem: 'Não foi possível sair. Tente novamente.' }
     }
-    removerSessao()
+    consultaAtual.current = null
+    removerSessaoLegada()
     setUsuario(null)
-    setTokenSessao(null)
+    setEstaCarregando(false)
     setErroSessao(false)
-    return {
-      sucesso: true,
-      mensagem: 'Sessão encerrada',
-    }
-  }, [tokenSessao])
+    canal.current?.postMessage('logout')
+    return { sucesso: true, mensagem: 'Sessão encerrada' }
+  }, [])
 
-  const estaAutenticado = usuario !== null && tokenSessao !== null
+  const estaAutenticado = usuario !== null
 
   return (
     <AuthContext.Provider
       value={{
         usuario,
-        tokenSessao,
         estaCarregando,
         estaAutenticado,
         erroSessao,
@@ -195,13 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/**
- * Sessão como o servidor a vê: ele não lê o `localStorage`, então sempre
- * renderiza "carregando, sem usuário".
- */
+// A primeira renderização é neutra até o navegador consultar o servidor.
 const ESTADO_DO_SERVIDOR = {
   usuario: null,
-  tokenSessao: null,
   estaCarregando: true,
   estaAutenticado: false,
   erroSessao: false,

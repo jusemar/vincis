@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // O retorno OIDC contém code e state na query. Omitir essa rota no log de desenvolvimento.
+  logging: { incomingRequests: { ignore: [/^\/api\/auth\/google\/callback(?:[?/]|$)/] } },
   /* Server externo: pacotes que precisam ficar no servidor */
   serverExternalPackages: ["bcryptjs", "postgres", "drizzle-orm"],
 

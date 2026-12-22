@@ -1,10 +1,12 @@
+import { z } from 'zod'
 import { cookies } from 'next/headers'
 
 export const COOKIE_EMPRESA_ATIVA = 'vincis_empresa_ativa'
 
 export async function lerEmpresaAtivaCookie(): Promise<string | null> {
   const cookieStore = await cookies()
-  return cookieStore.get(COOKIE_EMPRESA_ATIVA)?.value ?? null
+  const id = z.string().uuid().safeParse(cookieStore.get(COOKIE_EMPRESA_ATIVA)?.value)
+  return id.success ? id.data : null
 }
 
 export async function definirEmpresaAtivaCookie(empresaId: string): Promise<void> {

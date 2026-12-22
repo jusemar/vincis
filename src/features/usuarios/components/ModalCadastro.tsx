@@ -8,6 +8,7 @@ import { reenviarConfirmacaoEmail } from '../actions/reenviar-confirmacao-email'
 import { CadastroUsuarioSchema, type CadastroUsuarioDTO } from '../schemas/cadastro'
 import { useAuth } from '../hooks/useAuth'
 import { CadastroPorCelular } from './CadastroPorCelular'
+import { BotaoGoogle, useGoogleDisponivel } from './google/BotaoGoogle'
 
 interface ModalCadastroProps {
   aberto: boolean
@@ -23,7 +24,7 @@ type Step = 'papel' | 'canal' | 'formulario' | 'celular' | 'confirmacao'
  * tipos diferentes de prestador — não são "níveis" do mesmo tipo, e nenhum dos
  * dois se transforma no outro por aqui.
  */
-type Papel = 'cliente' | 'profissional' | 'colaborador'
+export type Papel = 'cliente' | 'profissional' | 'colaborador'
 
 /**
  * `id` do formulário: o botão de envio mora na barra inferior do modal, fora do
@@ -33,7 +34,7 @@ type Papel = 'cliente' | 'profissional' | 'colaborador'
  */
 const ID_FORM_CADASTRO = 'form-cadastro-vincis'
 
-const OPCOES_PAPEL: Array<{
+export const OPCOES_PAPEL: Array<{
   papel: Papel
   titulo: string
   descricao: string
@@ -82,6 +83,7 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
   const router = useRouter()
   const pathname = usePathname()
   const { login } = useAuth()
+  const google = useGoogleDisponivel(aberto)
 
   function handleSelecionarPapel(role: Papel) {
     setPapel(role)
@@ -330,6 +332,19 @@ export function ModalCadastro({ aberto, onFechar, onAbrirEntrar }: ModalCadastro
                 <ArrowRight className="h-5 w-5 flex-shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
               </button>
             ))}
+
+            {/* O tipo de conta é escolhido depois de o Google confirmar quem é. */}
+            {google ? (
+              <>
+                <div className="relative py-1">
+                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/40" /></div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-3 tracking-wider text-muted-foreground">ou</span>
+                  </div>
+                </div>
+                <BotaoGoogle disponivel />
+              </>
+            ) : null}
 
             <p className="pt-1 text-center text-xs text-muted-foreground">
               Já tem conta?{' '}

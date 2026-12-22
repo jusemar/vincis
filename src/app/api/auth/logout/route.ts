@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { mesmaOrigem, respostaAuth } from "@/features/usuarios/lib/auth-http";
+import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db } from "@/db/connection";
@@ -8,11 +9,14 @@ import { COOKIE_SESSAO } from "@/features/usuarios/constants/sessao";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { tokenSessao?: string };
-    const token = body.tokenSessao ?? request.cookies.get(COOKIE_SESSAO)?.value;
+    if (!mesmaOrigem(request.headers)) {
+      return respostaAuth({ sucesso: false, mensagem: "Origem inválida" }, { status: 403 });
+    }
+    // Ignora credenciais antigas no corpo, inclusive quando o cookie sumiu.
+    const token = request.cookies.get(COOKIE_SESSAO)?.value;
 
     if (!token) {
-      const response = NextResponse.json({
+      const response = respostaAuth({
         sucesso: true,
         mensagem: "Sessão já encerrada",
       });
@@ -28,16 +32,16 @@ export async function POST(request: NextRequest) {
       .set({ encerradaEm: new Date() })
       .where(eq(sessoesUsuario.tokenHash, hash));
 
-    const response = NextResponse.json({
+    const response = respostaAuth({
       sucesso: true,
       mensagem: "Sessão encerrada",
     });
     response.cookies.delete(COOKIE_EMPRESA_ATIVA);
     response.cookies.delete(COOKIE_SESSAO);
     return response;
-  } catch (error) {
-    console.error("[AUTH_LOGOUT]", error);
-    return NextResponse.json(
+  } catch {
+    console.error("[AUTH_LOGOUT]");
+    return respostaAuth(
       { sucesso: false, mensagem: "Erro interno do servidor" },
       { status: 500 }
     );

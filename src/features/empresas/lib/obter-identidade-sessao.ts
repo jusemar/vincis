@@ -1,26 +1,12 @@
-import { and, eq } from 'drizzle-orm'
-import { db } from '@/db/connection'
-import { usuarios } from '@/db/schema'
-import { buscarSessaoAtiva } from '@/features/usuarios/queries/buscar-sessao-ativa'
-import { condicaoContaVerificada } from '@/features/usuarios/lib/condicao-verificacao'
+import { z } from 'zod'
+import { headers } from 'next/headers'
+import { mesmaOrigem } from '@/features/usuarios/lib/auth-http'
+import { obterSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 
-export async function obterIdentidadeSessao(token: string): Promise<string | null> {
-  if (!token) return null
-
-  const sessao = await buscarSessaoAtiva(token)
-  if (!sessao) return null
-
-  const [usuario] = await db
-    .select({ id: usuarios.id })
-    .from(usuarios)
-    .where(
-      and(
-        eq(usuarios.id, sessao.usuarioId),
-        eq(usuarios.status, 'ativo'),
-        condicaoContaVerificada(),
-      ),
-    )
-    .limit(1)
-
-  return usuario?.id ?? null
+// O ID da tela só evita que um formulário antigo opere na conta que acabou
+// de entrar em outra aba. Apenas o cookie autenticado determina a identidade.
+export async function obterIdentidadeSessao(usuarioEsperado: string): Promise<string | null> {
+  if (!z.string().uuid().safeParse(usuarioEsperado).success || !mesmaOrigem(await headers())) return null
+  const usuario = await obterSessaoServidor()
+  return usuario && usuario.id === usuarioEsperado ? usuario.id : null
 }

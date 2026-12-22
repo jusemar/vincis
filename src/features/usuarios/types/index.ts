@@ -83,7 +83,6 @@ export type ResultadoSessao = ResultadoPadrao & {
 
 export type AuthContextType = {
   usuario: DadosUsuarioAutenticado | null
-  tokenSessao: string | null
   estaCarregando: boolean
   estaAutenticado: boolean
   /**

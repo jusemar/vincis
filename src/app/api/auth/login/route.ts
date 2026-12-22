@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db/connection";
-import { sessoesUsuario } from "@/db/schema";
+import { mesmaOrigem, respostaAuth } from "@/features/usuarios/lib/auth-http";
+import { NextRequest } from "next/server";
 import { LoginSchema } from "@/features/usuarios/schemas/login";
 import { compararHash } from "@/features/usuarios/lib/hash-senha";
-import { gerarTokenSessao } from "@/features/usuarios/lib/gerar-token-sessao";
+import { criarSessao } from "@/features/usuarios/actions/criar-sessao";
 import { COOKIE_SESSAO } from "@/features/usuarios/constants/sessao";
 import { contaVerificada } from "@/features/usuarios/lib/verificacao-conta";
 import { resolverAcessoUsuario } from "@/features/usuarios/queries/obter-destino-apos-login";
@@ -12,11 +11,17 @@ import { buscarUsuarioPorLogin } from "@/features/usuarios/queries/buscar-usuari
 
 export async function POST(request: NextRequest) {
   try {
+    // JSON impede envio por formulário de outra origem. Clientes sem
+    // navegador não enviam os cabeçalhos de origem.
+    if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json" ||
+        ((request.headers.has("origin") || request.headers.has("sec-fetch-site")) && !mesmaOrigem(request.headers))) {
+      return respostaAuth({ sucesso: false, mensagem: "Origem inválida" }, { status: 403 });
+    }
     const body = await request.json();
     const validated = LoginSchema.safeParse(body);
 
     if (!validated.success) {
-      return NextResponse.json(
+      return respostaAuth(
         { sucesso: false, mensagem: "Credenciais inválidas" },
         { status: 401 }
       );
@@ -30,7 +35,7 @@ export async function POST(request: NextRequest) {
     const usuario = await buscarUsuarioPorLogin(emailOuWhatsapp);
 
     if (!usuario) {
-      return NextResponse.json(
+      return respostaAuth(
         { sucesso: false, mensagem: "Credenciais inválidas" },
         { status: 401 }
       );
@@ -41,14 +46,14 @@ export async function POST(request: NextRequest) {
     // vira um oráculo para descobrir quais e-mails existem na plataforma.
     const senhaValida = await compararHash(senha, usuario.senhaHash);
     if (!senhaValida) {
-      return NextResponse.json(
+      return respostaAuth(
         { sucesso: false, mensagem: "Credenciais inválidas" },
         { status: 401 }
       );
     }
 
     if (usuario.status === "bloqueado") {
-      return NextResponse.json(
+      return respostaAuth(
         { sucesso: false, mensagem: "Esta conta está bloqueada." },
         { status: 403 }
       );
@@ -57,7 +62,7 @@ export async function POST(request: NextRequest) {
     // Vale a identidade comprovada, não o canal: quem foi confirmado pela
     // Gestão via WhatsApp entra igual a quem clicou no link do e-mail.
     if (!contaVerificada(usuario)) {
-      return NextResponse.json(
+      return respostaAuth(
         {
           sucesso: false,
           mensagem:
@@ -69,32 +74,24 @@ export async function POST(request: NextRequest) {
     }
 
     if (usuario.status !== "ativo") {
-      return NextResponse.json(
+      return respostaAuth(
         { sucesso: false, mensagem: "Acesso indisponível" },
         { status: 403 }
       );
     }
 
     const acesso = await resolverAcessoUsuario(usuario.id);
-    if (!acesso) return NextResponse.json({ sucesso: false, mensagem: "Acesso indisponível" }, { status: 403 });
+    if (!acesso) return respostaAuth({ sucesso: false, mensagem: "Acesso indisponível" }, { status: 403 });
     const destino = acesso.destino;
 
-    const { token, hash } = gerarTokenSessao();
+    const resultado = await criarSessao({ usuarioId: usuario.id });
+    if (!resultado.sessao) return respostaAuth({ sucesso: false, mensagem: "Sessão indisponível" }, { status: 500 });
+    const { token, expiraEm } = resultado.sessao;
 
-    const expiraEm = new Date();
-    expiraEm.setHours(expiraEm.getHours() + 24);
-
-    await db.insert(sessoesUsuario).values({
-      usuarioId: usuario.id,
-      tokenHash: hash,
-      expiraEm,
-    });
-
-    const response = NextResponse.json({
+    const response = respostaAuth({
       sucesso: true,
       mensagem: "Autenticado com sucesso",
       dados: {
-        tokenSessao: token,
         expiraEm: expiraEm.toISOString(),
         destino,
         // Montado pela mesma função que `/api/auth/sessao` usa: as duas
@@ -112,9 +109,9 @@ export async function POST(request: NextRequest) {
       expires: expiraEm,
     });
     return response;
-  } catch (error) {
-    console.error("[AUTH_LOGIN]", error);
-    return NextResponse.json(
+  } catch {
+    console.error("[AUTH_LOGIN]");
+    return respostaAuth(
       { sucesso: false, mensagem: "Erro interno do servidor" },
       { status: 500 }
     );

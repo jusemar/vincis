@@ -19,6 +19,7 @@ afterAll(async () => {
  * autorização é substituída por mock.
  */
 vi.mock('next/headers', () => ({
+  headers: vi.fn(async () => new Headers({ host: 'localhost:5173', origin: 'http://localhost:5173' })),
   cookies: async () => ({
     get: (nome: string) => {
       // `tokenDaSessao` prefere o contexto assíncrono da chamada — é o que

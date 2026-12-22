@@ -1,7 +1,7 @@
 'use server'
 
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db/connection'
 import { tokensUsuario, usuarios } from '@/db/schema'
@@ -17,6 +17,7 @@ import {
 } from '../constants/recuperacao-senha'
 import { executarAposResposta } from '../lib/apos-resposta'
 import { gerarCodigoOtp, gerarToken, hashCodigoOtp } from '../lib/gerar-token'
+import { podeCriarPrimeiraSenha } from '../lib/google/conta-vinculavel'
 import {
   errosDaSolicitacao,
   hashIdentificador,
@@ -87,7 +88,7 @@ export async function solicitarCodigoRecuperacaoSms(entrada: unknown): Promise<R
 
     const resultado = await db.transaction(async (tx) => {
       const candidatos = await tx
-        .select({ id: usuarios.id, status: usuarios.status, whatsappVerificado: usuarios.whatsappVerificado })
+        .select({ id: usuarios.id, status: usuarios.status, temSenha: sql<boolean>`${usuarios.senhaHash} is not null`, whatsappVerificado: usuarios.whatsappVerificado })
         .from(usuarios)
         .where(condicaoTelefoneIgual(nacional))
         .limit(2)
@@ -97,6 +98,9 @@ export async function solicitarCodigoRecuperacaoSms(entrada: unknown): Promise<R
       const usuario = candidatos[0]
       // Só número com posse já comprovada; conta bloqueada nunca recebe código.
       if (usuario.status === 'bloqueado' || !usuario.whatsappVerificado) {
+        return { estado: 'ignorado' as const, usuarioId: usuario.id }
+      }
+      if (!usuario.temSenha && !(await podeCriarPrimeiraSenha(tx, usuario.id, 'sms'))) {
         return { estado: 'ignorado' as const, usuarioId: usuario.id }
       }
       if (await contaEmIntervaloDeReenvio(tx, usuario.id)) return { estado: 'limitado' as const, usuarioId: usuario.id }
@@ -173,7 +177,7 @@ export async function verificarCodigoRecuperacaoSms(entrada: unknown): Promise<R
     const resultado = await db.transaction(async (tx) => {
       // A linha travada serializa tentativas simultâneas da mesma solicitação.
       const [solicitacao] = await tx
-        .select({ id: tokensUsuario.id, usuarioId: tokensUsuario.usuarioId, hash: tokensUsuario.tokenHash, expiraEm: tokensUsuario.expiraEm, usadoEm: tokensUsuario.usadoEm, status: usuarios.status })
+        .select({ id: tokensUsuario.id, usuarioId: tokensUsuario.usuarioId, hash: tokensUsuario.tokenHash, expiraEm: tokensUsuario.expiraEm, usadoEm: tokensUsuario.usadoEm, status: usuarios.status, temSenha: sql<boolean>`${usuarios.senhaHash} is not null` })
         .from(tokensUsuario)
         .innerJoin(usuarios, eq(usuarios.id, tokensUsuario.usuarioId))
         .where(and(eq(tokensUsuario.id, solicitacaoId), eq(tokensUsuario.tipo, TIPO_CODIGO)))
@@ -185,7 +189,8 @@ export async function verificarCodigoRecuperacaoSms(entrada: unknown): Promise<R
         !solicitacao.usadoEm &&
         solicitacao.expiraEm.getTime() > Date.now() &&
         solicitacao.status !== 'bloqueado' &&
-        hashesIguais(solicitacao.hash, hashCodigoOtp(solicitacaoId, codigo))
+        hashesIguais(solicitacao.hash, hashCodigoOtp(solicitacaoId, codigo)) &&
+        (solicitacao.temSenha || (await podeCriarPrimeiraSenha(tx, solicitacao.usuarioId, 'sms')))
 
       if (!valido) return { estado: 'invalido' as const, usuarioId: solicitacao?.usuarioId ?? null, aberto: Boolean(solicitacao && !solicitacao.usadoEm) }
 

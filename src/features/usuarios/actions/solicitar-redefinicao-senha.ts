@@ -6,6 +6,7 @@ import { tokensUsuario, usuarios } from '@/db/schema'
 import { enviarEmailRedefinicaoSenha } from '@/integracoes/email/enviar-redefinicao-senha-email'
 import { executarAposResposta } from '../lib/apos-resposta'
 import { gerarToken } from '../lib/gerar-token'
+import { podeCriarPrimeiraSenha } from '../lib/google/conta-vinculavel'
 import {
   hashIdentificador,
   ipDaRequisicao,
@@ -67,15 +68,17 @@ export async function solicitarRedefinicaoSenha(
     }
 
     const resultado = await db.transaction(async (tx) => {
-      const [usuario] = await tx
-        .select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, status: usuarios.status })
+      const candidatas = await tx
+        .select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email, status: usuarios.status, temSenha: sql<boolean>`${usuarios.senhaHash} is not null` })
         .from(usuarios)
-        .where(sql`lower(${usuarios.email}) = ${email}`)
-        .limit(1)
+        .where(sql`lower(btrim(${usuarios.email})) = ${email}`)
+        .limit(2)
         .for('update')
 
       // Conta bloqueada nunca recebe link (resposta pública igual).
+      const usuario = candidatas.length === 1 ? candidatas[0] : null
       if (!usuario || !usuario.email || usuario.status === 'bloqueado') return { estado: 'ignorado' as const, usuarioId: usuario?.id ?? null }
+      if (!usuario.temSenha && !(await podeCriarPrimeiraSenha(tx, usuario.id, 'email'))) return { estado: 'ignorado' as const, usuarioId: usuario.id }
       if (await contaEmIntervaloDeReenvio(tx, usuario.id)) return { estado: 'limitado' as const, usuarioId: usuario.id }
 
       const agora = new Date()

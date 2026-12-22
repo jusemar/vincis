@@ -1,10 +1,14 @@
 'use server'
 
 import { createHash } from 'node:crypto'
-import { and, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { sessoesUsuario, tokensUsuario, usuarios } from '@/db/schema'
+import { ACOES_AUDITORIA, registrarEventoAuditoria } from '@/features/auditoria/lib/registrar-evento'
+import { podeCriarPrimeiraSenha } from '../lib/google/conta-vinculavel'
 import { gerarHash } from '../lib/hash-senha'
+import { avisarMudancaAcesso } from '../lib/identidades/acesso-conta'
+import { ipDaRequisicao } from '../lib/limite-recuperacao'
 import { RedefinirSenhaSchema, type RedefinirSenhaDTO } from '../schemas/redefinicao-senha'
 import type { ResultadoPadrao } from '../types'
 
@@ -20,14 +24,21 @@ export async function redefinirSenha(dados: RedefinirSenhaDTO): Promise<Resultad
 
   const tokenHash = createHash('sha256').update(validado.data.token).digest('hex')
 
+  const ip = await ipDaRequisicao()
+
   try {
-    return await db.transaction(async (tx): Promise<ResultadoPadrao> => {
+    let primeiraSenhaDe: string | null = null
+    const resultado = await db.transaction(async (tx): Promise<ResultadoPadrao> => {
       const [tokenValido] = await tx
         .select({
           id: tokensUsuario.id,
           usuarioId: tokensUsuario.usuarioId,
+          status: usuarios.status,
+          temSenha: sql<boolean>`${usuarios.senhaHash} is not null`,
         })
         .from(tokensUsuario)
+        // Trava também a conta: bloqueio ou troca de canal simultâneos valem.
+        .innerJoin(usuarios, eq(usuarios.id, tokensUsuario.usuarioId))
         .where(
           and(
             eq(tokensUsuario.tokenHash, tokenHash),
@@ -46,13 +57,10 @@ export async function redefinirSenha(dados: RedefinirSenhaDTO): Promise<Resultad
         }
       }
 
-      const [usuario] = await tx
-        .select({ status: usuarios.status })
-        .from(usuarios)
-        .where(eq(usuarios.id, tokenValido.usuarioId))
-        .limit(1)
-
-      if (!usuario || usuario.status === 'bloqueado') {
+      if (
+        tokenValido.status === 'bloqueado' ||
+        (!tokenValido.temSenha && !(await podeCriarPrimeiraSenha(tx, tokenValido.usuarioId)))
+      ) {
         return {
           sucesso: false,
           mensagem: 'Não foi possível redefinir a senha desta conta.',
@@ -81,13 +89,33 @@ export async function redefinirSenha(dados: RedefinirSenhaDTO): Promise<Resultad
           and(eq(sessoesUsuario.usuarioId, tokenValido.usuarioId), isNull(sessoesUsuario.encerradaEm)),
         )
 
+      // Conta criada pelo Google ganhou um segundo método de acesso.
+      if (!tokenValido.temSenha) {
+        await registrarEventoAuditoria(
+          {
+            acao: ACOES_AUDITORIA.senhaCriada,
+            entidade: 'usuarios',
+            registroAfetado: tokenValido.usuarioId,
+            usuarioId: tokenValido.usuarioId,
+            autorId: tokenValido.usuarioId,
+            origem: 'sistema',
+            ip,
+            metadados: { fluxo: 'recuperacao' },
+          },
+          tx,
+        )
+        primeiraSenhaDe = tokenValido.usuarioId
+      }
+
       return {
         sucesso: true,
         mensagem: 'Senha redefinida com sucesso',
       }
     })
+    if (primeiraSenhaDe) await avisarMudancaAcesso(primeiraSenhaDe, 'senha_criada')
+    return resultado
   } catch (error) {
-    console.error('[REDEFINIR_SENHA]', error)
+    console.error('[REDEFINIR_SENHA]', { tipo: error instanceof Error ? error.name : 'desconhecido' })
     return {
       sucesso: false,
       mensagem: 'Não foi possível redefinir a senha. Tente novamente.',

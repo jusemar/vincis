@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import {
   usuarios,
@@ -35,7 +35,8 @@ export async function POST(request: NextRequest) {
       .where(
         // Telefone comparado pelos dígitos: "(31) 99999-0000" e "31999990000"
         // são o mesmo número e não podem pertencer a duas contas.
-        or(eq(usuarios.email, email), condicaoTelefoneIgual(whatsapp))
+        // Preserve a grafia de exibição e normalize apenas a comparação.
+        or(sql`lower(btrim(${usuarios.email})) = ${email.toLowerCase()}`, condicaoTelefoneIgual(whatsapp))
       )
       .limit(1);
 
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
         {
           sucesso: false,
           mensagem:
-            conflito.email?.toLowerCase() === email.toLowerCase()
+            conflito.email?.trim().toLowerCase() === email.toLowerCase()
               ? "E-mail já cadastrado"
               : "WhatsApp já cadastrado",
         },
@@ -159,8 +160,8 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("[AUTH_CADASTRO]", error);
+  } catch {
+    console.error("[AUTH_CADASTRO]");
     return NextResponse.json(
       { sucesso: false, mensagem: "Erro interno do servidor" },
       { status: 500 }

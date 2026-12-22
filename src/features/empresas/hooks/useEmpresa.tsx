@@ -35,33 +35,34 @@ const EmpresaContext = createContext<EmpresaContextType | undefined>(undefined)
 export function EmpresaProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { estaAutenticado, estaCarregando, tokenSessao, usuario } = useAuth()
+  const { estaAutenticado, estaCarregando, usuario } = useAuth()
+  const usuarioId = usuario?.id ?? null
   const [contexto, setContexto] = useState<ContextoEmpresa | null>(null)
   const [contextoProfissional, setContextoProfissional] =
     useState<ContextoProfissional | null>(null)
   const [estado, setEstado] = useState<EstadoContextoEmpresa>('sem_tenant')
   const [carregando, setCarregando] = useState(false)
   const [mensagem, setMensagem] = useState('')
-  const [tokenContexto, setTokenContexto] = useState<string | null>(null)
+  const [usuarioContexto, setUsuarioContexto] = useState<string | null>(null)
 
   const carregarContexto = useCallback(async () => {
-    if (!tokenSessao) return
+    if (!usuarioId) return
 
     try {
-      const resultado = await obterContextoEmpresa(tokenSessao)
+      const resultado = await obterContextoEmpresa(usuarioId)
       setContexto(resultado.contexto ?? null)
       setContextoProfissional(resultado.contextoProfissional ?? null)
       setEstado(resultado.estado)
       setMensagem(resultado.mensagem)
-      setTokenContexto(tokenSessao)
+      setUsuarioContexto(usuarioId)
     } catch {
       setContexto(null)
       setContextoProfissional(null)
       setEstado('erro')
       setMensagem('Não foi possível consultar sua empresa. Tente novamente.')
-      setTokenContexto(tokenSessao)
+      setUsuarioContexto(usuarioId)
     }
-  }, [tokenSessao])
+  }, [usuarioId])
 
   const recarregarContexto = useCallback(async () => {
     setCarregando(true)
@@ -72,18 +73,18 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // O Gestor da Plataforma passa por aqui como qualquer outra conta: ele pode
     // ter escritório, e é o servidor que diz em que estado ele está.
-    if (estaCarregando || !estaAutenticado || !tokenSessao) return
+    if (estaCarregando || !estaAutenticado || !usuarioId) return
 
     let cancelado = false
 
-    obterContextoEmpresa(tokenSessao).then(
+    obterContextoEmpresa(usuarioId).then(
       (resultado) => {
         if (cancelado) return
         setContexto(resultado.contexto ?? null)
         setContextoProfissional(resultado.contextoProfissional ?? null)
         setEstado(resultado.estado)
         setMensagem(resultado.mensagem)
-        setTokenContexto(tokenSessao)
+        setUsuarioContexto(usuarioId)
       },
       () => {
         if (cancelado) return
@@ -91,14 +92,14 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
         setContextoProfissional(null)
         setEstado('erro')
         setMensagem('Não foi possível consultar sua empresa. Tente novamente.')
-        setTokenContexto(tokenSessao)
+        setUsuarioContexto(usuarioId)
       },
     )
 
     return () => {
       cancelado = true
     }
-  }, [estaAutenticado, estaCarregando, pathname, tokenSessao])
+  }, [estaAutenticado, estaCarregando, pathname, usuarioId])
 
   function concluirOnboarding(novoContexto: ContextoEmpresa) {
     setContexto(novoContexto)
@@ -121,7 +122,7 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
     autenticacaoCarregando: estaCarregando,
     autenticado: estaAutenticado,
     contextoCarregando: carregando,
-    contextoAtualizado: tokenContexto === tokenSessao,
+    contextoAtualizado: usuarioContexto === usuarioId,
     perfilProfissional,
     estadoContexto: estado,
   })
@@ -162,7 +163,11 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
 
   return (
     <EmpresaContext.Provider
-      value={{ contexto, contextoProfissional, recarregarContexto }}
+      value={{
+        contexto: usuarioId && usuarioContexto === usuarioId ? contexto : null,
+        contextoProfissional: usuarioId && usuarioContexto === usuarioId ? contextoProfissional : null,
+        recarregarContexto,
+      }}
     >
       {children}
     </EmpresaContext.Provider>

@@ -24,6 +24,7 @@ export const ROTAS_RESERVADAS_VINCIS = [
   'confirmar-email',
   'conhecimento',
   'contato',
+  'entrar-google',
   'llms.txt',
   'p',
   'parceiros',

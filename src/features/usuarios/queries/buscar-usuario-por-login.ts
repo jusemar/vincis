@@ -9,7 +9,7 @@ export type DadosUsuarioLogin = {
   nome: string
   email: string | null
   whatsapp: string | null
-  senhaHash: string
+  senhaHash: string | null
   status: (typeof usuarios.$inferSelect)['status']
   emailVerificado: boolean
   whatsappVerificado: boolean
@@ -35,12 +35,13 @@ const colunasLogin = {
 export async function buscarUsuarioPorLogin(emailOuWhatsapp: string): Promise<DadosUsuarioLogin | null> {
   const entrada = emailOuWhatsapp.trim()
   if (entrada.includes('@')) {
-    const [conta] = await db
+    const candidatas = await db
       .select(colunasLogin)
       .from(usuarios)
-      .where(sql`lower(${usuarios.email}) = ${entrada.toLowerCase()}`)
-      .limit(1)
-    return conta ?? null
+      .where(sql`lower(btrim(${usuarios.email})) = ${entrada.toLowerCase()}`)
+      .limit(2)
+    // Nunca escolher a primeira de duas contas legadas com o mesmo e-mail.
+    return candidatas.length === 1 ? candidatas[0] : null
   }
 
   const nacional = normalizarCelularBR(entrada)

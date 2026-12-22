@@ -631,6 +631,20 @@
       "when": 1795163369259,
       "tag": "0089_cadastro_por_celular",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797857805438,
+      "tag": "0090_identidades_externas",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797947511437,
+      "tag": "0091_google_pendencias",
+      "breakpoints": true
     }
   ]
 }

@@ -35,7 +35,7 @@ const segmentos = [
 ]
 
 export function OnboardingEmpresa({ onConcluido }: OnboardingEmpresaProps) {
-  const { tokenSessao, usuario } = useAuth()
+  const { usuario } = useAuth()
   const [erroServidor, setErroServidor] = useState<string | null>(null)
   const {
     register,
@@ -57,12 +57,12 @@ export function OnboardingEmpresa({ onConcluido }: OnboardingEmpresaProps) {
   async function onSubmit(dados: OnboardingEmpresaDTO) {
     setErroServidor(null)
 
-    if (!tokenSessao) {
+    if (!usuario) {
       setErroServidor('Sua sessão expirou. Entre novamente para continuar.')
       return
     }
 
-    const resultado = await criarEmpresaOnboarding(tokenSessao, dados)
+    const resultado = await criarEmpresaOnboarding(usuario.id, dados)
 
     if (!resultado.sucesso || !resultado.contexto) {
       if (resultado.erros) {

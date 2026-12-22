@@ -10,6 +10,7 @@ import { atualizarDadosConta } from '@/features/usuarios/actions/atualizar-dados
 import { rotuloVerificacao } from '@/features/usuarios/lib/verificacao-conta'
 import type { DadosPortalCliente } from '../../types/portal'
 import { CabecalhoSecao, Dado, Pilula, Superficie } from '../ui/primitivos'
+import { AcessoConta } from '@/features/usuarios/components/google/AcessoConta'
 import { AdicionarEmailConta } from '@/features/usuarios/components/AdicionarEmailConta'
 import { VerificarCelularConta } from '@/features/usuarios/components/VerificarCelularConta'
 import { normalizarCelularBR } from '@/features/usuarios/lib/telefone'
@@ -169,6 +170,8 @@ export function MinhaContaCliente({ dados }: { dados: DadosPortalCliente }) {
           </div>
         </form>
       </Superficie>
+
+      <AcessoConta />
     </div>
   )
 }

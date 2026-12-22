@@ -30,7 +30,7 @@ if (!argumentos.includes('--confirmar')) {
 }
 const senha = lerSenhaContasLocais('db:local:senha-conta')
 
-const { eq } = await import('drizzle-orm')
+const { and, eq, ne, isNotNull } = await import('drizzle-orm')
 const { conexaoPostgres, db } = await import('../../src/db/connection')
 const { usuarios } = await import('../../src/db/schema')
 const { gerarHash } = await import('../../src/features/usuarios/lib/hash-senha')
@@ -39,7 +39,7 @@ try {
   const [conta] = await db
     .update(usuarios)
     .set({ senhaHash: await gerarHash(senha), updatedAt: new Date() })
-    .where(eq(usuarios.email, email))
+    .where(and(eq(usuarios.email, email), isNotNull(usuarios.senhaHash), ne(usuarios.status, 'bloqueado')))
     .returning({ email: usuarios.email })
   if (!conta) {
     console.error(`Conta ${email} não encontrada no banco local.`)

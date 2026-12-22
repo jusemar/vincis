@@ -18,7 +18,7 @@ import { DOMINIO_CONTAS_LOCAIS, lerSenhaContasLocais } from './senha-contas-loca
 exigirBancoLocal(process.env.DATABASE_URL, 'db:local:senhas')
 const senha = lerSenhaContasLocais('db:local:senhas')
 
-const { eq, like } = await import('drizzle-orm')
+const { and, eq, ne, isNotNull, like } = await import('drizzle-orm')
 const { conexaoPostgres, db } = await import('../../src/db/connection')
 const { usuarios } = await import('../../src/db/schema')
 const { compararHash, gerarHash } = await import('../../src/features/usuarios/lib/hash-senha')
@@ -27,17 +27,19 @@ try {
   const contas = await db
     .select({ id: usuarios.id, email: usuarios.email, senhaHash: usuarios.senhaHash })
     .from(usuarios)
-    .where(like(usuarios.email, `%${DOMINIO_CONTAS_LOCAIS}`))
+    .where(and(like(usuarios.email, `%${DOMINIO_CONTAS_LOCAIS}`), ne(usuarios.status, 'bloqueado')))
     .orderBy(usuarios.email)
 
   // O filtro do banco é `like`; a conferência exata do sufixo fica aqui também,
   // para que nenhum e-mail fora do domínio local passe por acidente.
-  const locais = contas.filter((conta) => conta.email.endsWith(DOMINIO_CONTAS_LOCAIS))
+  const locais = contas.filter((conta) => conta.senhaHash && conta.email?.endsWith(DOMINIO_CONTAS_LOCAIS))
   const novoHash = await gerarHash(senha)
   let atualizadas = 0
   for (const conta of locais) {
     if (conta.senhaHash && (await compararHash(senha, conta.senhaHash))) continue
-    await db.update(usuarios).set({ senhaHash: novoHash, updatedAt: new Date() }).where(eq(usuarios.id, conta.id))
+    const [alterada] = await db.update(usuarios).set({ senhaHash: novoHash, updatedAt: new Date() }).where(and(eq(usuarios.id, conta.id), isNotNull(usuarios.senhaHash), ne(usuarios.status, 'bloqueado')))
+      .returning({ id: usuarios.id })
+    if (!alterada) continue
     atualizadas += 1
     console.log(`senha atualizada: ${conta.email}`)
   }

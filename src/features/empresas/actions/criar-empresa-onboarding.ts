@@ -11,7 +11,7 @@ import { OnboardingEmpresaSchema, type OnboardingEmpresaDTO } from '../schemas/o
 import type { ResultadoCriarEmpresa } from '../types'
 
 export async function criarEmpresaOnboarding(
-  tokenSessao: string,
+  usuarioEsperado: string,
   dados: OnboardingEmpresaDTO,
 ): Promise<ResultadoCriarEmpresa> {
   const validacao = OnboardingEmpresaSchema.safeParse(dados)
@@ -24,7 +24,7 @@ export async function criarEmpresaOnboarding(
     }
   }
 
-  const usuarioId = await obterIdentidadeSessao(tokenSessao)
+  const usuarioId = await obterIdentidadeSessao(usuarioEsperado)
   if (!usuarioId) {
     return {
       sucesso: false,

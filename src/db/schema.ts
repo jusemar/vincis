@@ -249,3 +249,12 @@ export { conhecimentoDecisoes } from './tables/conhecimento_decisoes/tabela'
 export { conhecimentoDecisoesRelations } from './tables/conhecimento_decisoes/relacoes'
 export { conhecimentoDestaquesHome } from './tables/conhecimento_destaques_home/tabela'
 export { conhecimentoDestaquesHomeRelations } from './tables/conhecimento_destaques_home/relacoes'
+
+export { identidadesExternas } from './tables/usuarios_identidades_externas/tabela'
+export { identidadesExternasRelations } from './tables/usuarios_identidades_externas/relacoes'
+
+export { transacoesOauth } from './tables/transacoes_oauth/tabela'
+export { transacoesOauthRelations } from './tables/transacoes_oauth/relacoes'
+
+export { googlePendencias } from './tables/google_pendencias/tabela'
+export { googlePendenciasRelations } from './tables/google_pendencias/relacoes'

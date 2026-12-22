@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { usuarios } from '@/db/schema'
 
@@ -6,7 +6,7 @@ export type DadosUsuarioPorEmail = {
   id: string
   nome: string
   email: string | null
-  senhaHash: string
+  senhaHash: string | null
   status: string
 }
 
@@ -20,7 +20,7 @@ export async function buscarUsuarioPorEmail(email: string): Promise<DadosUsuario
       status: usuarios.status,
     })
     .from(usuarios)
-    .where(eq(usuarios.email, email))
+    .where(sql`lower(btrim(${usuarios.email})) = ${email.trim().toLowerCase()}`)
     .limit(1)
 
   return resultado[0] ?? null

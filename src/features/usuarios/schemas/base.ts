@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { normalizarCelularBR } from '../lib/telefone'
 
-export const emailSchema = z.string().email('E-mail inválido')
+export const emailSchema = z.string().trim().max(255).email('E-mail inválido')
 
 export const senhaSchema = z.string().min(6, 'Senha deve ter no mínimo 6 caracteres')
 

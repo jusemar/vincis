@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { obterMeuPerfilProfissional } from "@/features/usuarios/actions/salvar-perfil-profissional";
 import { obterMeuPerfilColaborador } from "@/features/usuarios/actions/salvar-perfil-colaborador";
 import { OnboardingColaborador } from "@/features/usuarios/components/colaborador/OnboardingColaborador";
+import { AcessoConta } from "@/features/usuarios/components/google/AcessoConta";
 import { ProfessionalProfileContent } from "./ProfessionalProfileContent";
 import { useAuth } from "@/features/usuarios";
 
@@ -48,39 +49,42 @@ export default function ProfilePage() {
 
   if (colaborador) {
     return (
-      <OnboardingColaborador
-        modo="perfil"
-        nome={usuario?.nome ?? "Colaborador"}
-        email={usuario?.email ?? colaborador.emailProfissional}
-        whatsapp={usuario?.whatsapp}
-        dadosIniciais={{
-          nomeAtuacao: colaborador.nomeAtuacao,
-          areasAtuacao: colaborador.areasAtuacao,
-          apresentacao: colaborador.apresentacao,
-          cidade: colaborador.cidade,
-          estado: colaborador.estado,
-          cep: colaborador.cep ?? "",
-          logradouro: colaborador.logradouro ?? "",
-          numero: colaborador.numero ?? "",
-          complemento: colaborador.complemento ?? "",
-          bairro: colaborador.bairro ?? "",
-          tempoExperiencia: colaborador.tempoExperiencia ?? 0,
-          formacao: colaborador.formacao ?? "",
-          instituicaoEnsino: colaborador.instituicaoEnsino ?? "",
-          especialidades: colaborador.especialidades,
-          certificacoes: colaborador.certificacoes,
-          valorHora: colaborador.valorHora,
-          disponivelAtendimento: colaborador.disponivelAtendimento,
-          regimesAtendidos: colaborador.regimesAtendidos as (
-            | "mei"
-            | "simples_nacional"
-            | "lucro_presumido"
-            | "lucro_real"
-          )[],
-          telefoneContato: colaborador.telefoneContato,
-          emailProfissional: colaborador.emailProfissional,
-        }}
-      />
+      <div className="space-y-6">
+        <OnboardingColaborador
+          modo="perfil"
+          nome={usuario?.nome ?? "Colaborador"}
+          email={usuario?.email ?? colaborador.emailProfissional}
+          whatsapp={usuario?.whatsapp}
+          dadosIniciais={{
+            nomeAtuacao: colaborador.nomeAtuacao,
+            areasAtuacao: colaborador.areasAtuacao,
+            apresentacao: colaborador.apresentacao,
+            cidade: colaborador.cidade,
+            estado: colaborador.estado,
+            cep: colaborador.cep ?? "",
+            logradouro: colaborador.logradouro ?? "",
+            numero: colaborador.numero ?? "",
+            complemento: colaborador.complemento ?? "",
+            bairro: colaborador.bairro ?? "",
+            tempoExperiencia: colaborador.tempoExperiencia ?? 0,
+            formacao: colaborador.formacao ?? "",
+            instituicaoEnsino: colaborador.instituicaoEnsino ?? "",
+            especialidades: colaborador.especialidades,
+            certificacoes: colaborador.certificacoes,
+            valorHora: colaborador.valorHora,
+            disponivelAtendimento: colaborador.disponivelAtendimento,
+            regimesAtendidos: colaborador.regimesAtendidos as (
+              | "mei"
+              | "simples_nacional"
+              | "lucro_presumido"
+              | "lucro_real"
+            )[],
+            telefoneContato: colaborador.telefoneContato,
+            emailProfissional: colaborador.emailProfissional,
+          }}
+        />
+        <AcessoConta />
+      </div>
     );
   }
 
@@ -92,12 +96,15 @@ export default function ProfilePage() {
     );
 
   return (
-    <ProfessionalProfileContent
-      perfil={perfil}
-      nome={usuario?.nome ?? "Profissional"}
-      email={usuario?.email ?? perfil.emailProfissional}
-      whatsapp={usuario?.whatsapp}
-      semEmailDaConta={Boolean(usuario) && !usuario?.email}
-    />
+    <div className="space-y-6">
+      <ProfessionalProfileContent
+        perfil={perfil}
+        nome={usuario?.nome ?? "Profissional"}
+        email={usuario?.email ?? perfil.emailProfissional}
+        whatsapp={usuario?.whatsapp}
+        semEmailDaConta={Boolean(usuario) && !usuario?.email}
+      />
+      <AcessoConta />
+    </div>
   );
 }

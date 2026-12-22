@@ -1,6 +1,8 @@
+import { identidadesExternas } from '../usuarios_identidades_externas/tabela'
 import { sql } from 'drizzle-orm'
 import {
   check,
+  foreignKey,
   pgTable,
   uuid,
   varchar,
@@ -45,7 +47,11 @@ export const usuarios = pgTable('usuarios', {
    */
   emailPendente: varchar('email_pendente', { length: 255 }),
   whatsapp: varchar('whatsapp', { length: 20 }).unique(),
-  senhaHash: varchar('senha_hash', { length: 255 }).notNull(),
+  senhaHash: varchar('senha_hash', { length: 255 }),
+  // Sem senha, a FK exige uma identidade ativa do próprio UUID. Revogá-la
+  // ou apagá-la falha inclusive em SQL direto e em alterações concorrentes.
+  exigeIdentidadeId: uuid('exige_identidade_id')
+    .generatedAlwaysAs(sql`case when senha_hash is null then id end`),
   emailVerificado: boolean('email_verificado').default(false).notNull(),
   emailVerificadoEm: timestamp('email_verificado_em'),
   whatsappVerificado: boolean('whatsapp_verificado').default(false).notNull(),
@@ -74,6 +80,11 @@ export const usuarios = pgTable('usuarios', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
+  metodoObrigatorio: foreignKey({
+    name: 'usuarios_acesso_externo_obrigatorio_fk',
+    columns: [t.exigeIdentidadeId],
+    foreignColumns: [identidadesExternas.usuarioAtivoId],
+  }),
   identidadePublicaValida: check(
     'usuarios_identidade_publica_valida',
     sql`${t.identidadePublica} in ('pessoal', 'equipe_vincis')`,

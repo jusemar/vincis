@@ -1,4 +1,10 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { headers } from 'next/headers'
+import { criarSessao } from '@/features/usuarios/actions/criar-sessao'
+import { criarEmpresaOnboarding } from '@/features/empresas/actions/criar-empresa-onboarding'
+import { obterContextoEmpresa } from '@/features/empresas/actions/obter-contexto-empresa'
+import { COOKIE_EMPRESA_ATIVA } from '@/features/empresas/lib/contexto-empresa-cookie'
+import { comSessao, definirCookie, limparCookies } from './setup/sessao'
+import { afterAll, beforeEach, vi, describe, expect, it } from 'vitest'
 import { eq, inArray, like } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import {
@@ -8,6 +14,7 @@ import {
   perfisProfissionais,
   usuarios,
   usuariosPerfis,
+  sessoesUsuario,
 } from '@/db/schema'
 import { resolverContextoTenant } from '@/features/empresas/lib/resolver-contexto-tenant'
 import { resolverAcessoUsuario } from '@/features/usuarios/queries/obter-destino-apos-login'
@@ -56,6 +63,7 @@ async function limpar() {
     .where(like(usuarios.email, `%${SUFIXO}`))
   const uids = alvos.map(({ id }) => id)
   if (uids.length) {
+    await db.delete(sessoesUsuario).where(inArray(sessoesUsuario.usuarioId, uids))
     await db.delete(empresaMembros).where(inArray(empresaMembros.usuarioId, uids))
     await db
       .update(usuarios)
@@ -275,5 +283,50 @@ describe('roteamento preservado', () => {
   it('Gestor entra na área administrativa unificada e Cliente em /cliente', async () => {
     expect((await resolverAcessoUsuario(ids.gestor))?.destino).toBe('/admin')
     expect((await resolverAcessoUsuario(ids.cliente))?.destino).toBe('/cliente')
+  })
+})
+
+describe('ações empresariais com cookie HttpOnly', () => {
+  async function como<T>(usuarioId: string, executar: () => Promise<T>) {
+    const { sessao } = await criarSessao({ usuarioId })
+    if (!sessao) throw new Error('Sessão de teste ausente')
+    try {
+      return await comSessao(sessao.token, executar)
+    } finally {
+      limparCookies()
+    }
+  }
+
+  it('troca apenas entre empresas com vínculo ativo e recusa tela de outro usuário', async () => {
+    const id = ids.profDuasEquipes
+    await como(id, async () => {
+      for (const empresaId of [empresaA, empresaB]) {
+        definirCookie(COOKIE_EMPRESA_ATIVA, empresaId)
+        expect((await obterContextoEmpresa(id)).contexto?.empresaId).toBe(empresaId)
+      }
+      expect((await obterContextoEmpresa(ids.gestor)).estado).toBe('nao_autenticado')
+    })
+    await como(ids.proprietario, async () => {
+      definirCookie(COOKIE_EMPRESA_ATIVA, empresaB)
+      expect((await obterContextoEmpresa(ids.proprietario)).contexto?.empresaId).toBe(empresaA)
+    })
+  })
+
+  it('onboarding exige origem, sessão e aprovação e impede segunda empresa', async () => {
+    const id = ids.profEscritorioSemEmpresa
+    const dados = { nome: 'Contexto Teste Onboarding', segmento: 'advocacia' } as const
+    expect((await comSessao(null, () => criarEmpresaOnboarding(id, dados))).sucesso).toBe(false)
+    await como(ids.cliente, async () => {
+      expect((await criarEmpresaOnboarding(ids.cliente, dados)).sucesso).toBe(false)
+      expect((await criarEmpresaOnboarding(id, dados)).sucesso).toBe(false)
+    })
+    await como(id, async () => {
+      vi.mocked(headers).mockResolvedValueOnce(new Headers({ host: 'localhost:5173', origin: 'http://localhost:5174' }))
+      expect((await criarEmpresaOnboarding(id, dados)).sucesso).toBe(false)
+      const criada = await criarEmpresaOnboarding(id, dados)
+      expect(criada.sucesso).toBe(true)
+      expect((await obterContextoEmpresa(id)).contexto?.empresaId).toBe(criada.contexto?.empresaId)
+      expect((await criarEmpresaOnboarding(id, dados)).sucesso).toBe(false)
+    })
   })
 })

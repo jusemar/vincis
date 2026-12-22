@@ -1,3 +1,5 @@
+import { NextRequest } from 'next/server'
+import { COOKIE_SESSAO } from '@/features/usuarios/constants/sessao'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { inArray, like } from 'drizzle-orm'
 import { db } from '@/db/connection'
@@ -93,24 +95,31 @@ afterAll(limpar)
 
 async function entrar(caso: Caso) {
   const resposta = await login(
-    new Request('http://local/api/auth/login', {
+    new NextRequest('http://localhost:5173/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emailOuWhatsapp: `${caso}${SUFIXO}`, senha: SENHA }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any,
+    }),
   )
-  return (await resposta.json()) as {
+  const cookie = resposta.cookies.get(COOKIE_SESSAO)
+  expect(cookie?.httpOnly).toBe(true)
+  expect(cookie?.sameSite).toBe('strict')
+  expect(resposta.headers.get('cache-control')).toContain('no-store')
+  if (!cookie) throw new Error('Login sem cookie')
+  const texto = await resposta.text()
+  expect(texto.includes(cookie.value)).toBe(false)
+  const dadosLogin = JSON.parse(texto) as {
     sucesso: boolean
-    dados: { tokenSessao: string; usuario: Record<string, unknown> }
+    dados: { usuario: Record<string, unknown> }
   }
+  expect(dadosLogin.dados).not.toHaveProperty('tokenSessao')
+  return { ...dadosLogin, cookie }
 }
 
-async function restaurar(token: string) {
-  const resposta = await sessao(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    new Request(`http://local/api/auth/sessao?token=${token}`) as any,
-  )
+async function restaurar(cookie: { name: string; value: string }) {
+  const pedido = new NextRequest('http://localhost:5173/api/auth/sessao')
+  pedido.cookies.set(cookie)
+  const resposta = await sessao(pedido)
   return (await resposta.json()) as {
     sucesso: boolean
     dados: { usuario: Record<string, unknown> }
@@ -132,8 +141,8 @@ describe('a conta do Gestor que também é Profissional', () => {
   })
 
   it('restaurar a sessão devolve exatamente a mesma identidade do login', async () => {
-    const { dados } = await entrar('gestorProfissional')
-    const restaurada = await restaurar(dados.tokenSessao)
+    const { dados, cookie } = await entrar('gestorProfissional')
+    const restaurada = await restaurar(cookie)
 
     const { destino: _destino, ...doSessao } = restaurada.dados.usuario
     expect(doSessao).toEqual(dados.usuario)
@@ -144,8 +153,8 @@ describe('as duas portas descrevem toda conta do mesmo jeito', () => {
   it.each(['gestorProfissional', 'gestorPuro', 'profissional', 'cliente'] as const)(
     '%s',
     async (caso) => {
-      const { dados } = await entrar(caso)
-      const restaurada = await restaurar(dados.tokenSessao)
+      const { dados, cookie } = await entrar(caso)
+      const restaurada = await restaurar(cookie)
       const { destino: _destino, ...doSessao } = restaurada.dados.usuario
 
       // Sem esta igualdade, uma capacidade nova volta a aparecer só depois do
