@@ -55,6 +55,7 @@ export function VisibilidadeVitrineGestao({
         </div>
         <ul className="space-y-1 text-sm">
           <li>Endereço: {slugPublico ? <code>/profissionais/{slugPublico}</code> : 'ainda sem endereço amigável'}</li>
+          <li>Foto de perfil: {situacao.semFoto ? 'não enviada (opcional) — mostra as iniciais' : 'enviada'}</li>
           <li>
             Situação: <strong>{situacao.naVitrine ? 'na vitrine' : 'fora da vitrine'}</strong>
           </li>

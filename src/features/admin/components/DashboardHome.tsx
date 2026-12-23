@@ -3,6 +3,7 @@ import type { ResumoDoPainelDTO } from '@/features/atendimentos/queries/painel-d
 import { VISUAL_TIPO_COMUNICADO } from '@/features/comunicados/constants/comunicado';
 import type { ComunicadoDTO } from '@/features/comunicados/types/comunicado';
 import { AvisoPendenciasVitrine } from '@/features/perfis/components/AvisoPendenciasVitrine';
+import { SugestaoFotoPerfil } from '@/features/perfis/components/SugestaoFotoPerfil';
 import type { SituacaoVitrine } from '@/features/profissionais/types/situacao-vitrine';
 import { BannerConvites } from '@/features/atendimentos/components/prestador/BannerConvites';
 import { BannerOportunidades } from '@/features/oportunidades/components/prestador/BannerOportunidades';
@@ -336,6 +337,7 @@ export default function DashboardHome({
 
       {/* Pendência da própria conta, não destaque: não disputa o banner abaixo. */}
       {situacaoVitrine && <AvisoPendenciasVitrine situacao={situacaoVitrine} />}
+      {situacaoVitrine && <SugestaoFotoPerfil situacao={situacaoVitrine} />}
 
       {/*
         Um banner só, com três assuntos e uma ordem.

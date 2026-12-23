@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { AvatarPessoa } from "@/components/shared/AvatarPessoa";
 import { Button } from "@/components/ui/button";
 import { ACCEPT_AVATAR, useAvatarProfissional } from "../hooks/useAvatarProfissional";
 
@@ -23,16 +24,6 @@ type Props = {
   /** Nome exibido: gera as iniciais do fallback e o texto alternativo. */
   nome: string;
 };
-
-function iniciais(nome: string) {
-  return nome
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((parte) => parte[0])
-    .join("")
-    .toUpperCase();
-}
 
 /**
  * Foto de perfil do próprio prestador no painel "Meu perfil": adicionar,
@@ -50,7 +41,7 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
     useAvatarProfissional({
       aoAlterar: (nova) => {
         setUrl(nova);
-        // A foto decide se o perfil está na vitrine: relê a situação no servidor.
+        // Relê no servidor o que depende da foto (a sugestão do painel some).
         router.refresh();
       },
     });
@@ -60,15 +51,11 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
       <div className="relative">
-        <div className="grid size-20 place-items-center overflow-hidden rounded-full bg-gradient-gold text-xl font-bold text-on-gradient ring-4 ring-amber-500/15">
-          {imagem ? (
-            // `<img>` simples: URL pública externa (Vercel Blob) ou `blob:` da
-            // prévia local, nenhuma das duas configurada em next/image.
-            <img src={imagem} alt={nome} className="size-full object-cover" />
-          ) : (
-            iniciais(nome)
-          )}
-        </div>
+        <AvatarPessoa
+          nome={nome}
+          fotoUrl={imagem}
+          className="size-20 text-xl ring-4 ring-amber-500/15"
+        />
         {ocupado && (
           <div
             className="absolute inset-0 grid place-items-center rounded-full bg-background/60"
@@ -124,8 +111,8 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
               <AlertDialogHeader>
                 <AlertDialogTitle>Remover foto de perfil?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Sem foto, seu perfil deixa de aparecer na busca de
-                  profissionais. Você pode enviar outra quando quiser.
+                  Seu card e seu perfil público passam a mostrar suas iniciais.
+                  Você pode enviar outra foto quando quiser.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

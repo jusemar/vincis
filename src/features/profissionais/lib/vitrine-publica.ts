@@ -1,4 +1,4 @@
-import { and, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, isNull, type SQL } from 'drizzle-orm'
 import { perfisProfissionais } from '@/db/schema'
 import { condicaoIdentidadePessoal } from '@/features/usuarios/lib/identidade-publica'
 import { condicaoPrestadorPublico } from '@/features/usuarios/lib/prestador'
@@ -12,16 +12,15 @@ import { condicaoPrestadorPublico } from '@/features/usuarios/lib/prestador'
  * contratações e links compartilhados não quebrem; ele só deixa de ser
  * anunciado.
  *
- * Quatro condições, todas no banco (a consulta precisa juntar `usuarios`):
+ * Três condições, todas no banco (a consulta precisa juntar `usuarios`):
  * 1. prestador público (profissional habilitado ou colaborador com vitrine);
  * 2. não ocultado pela Gestão (`oculto_vitrine_em` nulo — perfis de teste);
- * 3. com foto pública válida: a foto dos cards (`avatar_url`) ou, na falta
- *    dela, a imagem grande do perfil (`foto_destaque_url`). Para escritórios a
- *    foto do card é o logotipo enviado pelo responsável — a Vincis não tem uma
- *    coluna de logo separada, e o upload já aceita qualquer imagem pública;
- * 4. identidade pública `pessoal`: a equipe Vincis (Gestor que também testa os
+ * 3. identidade pública `pessoal`: a equipe Vincis (Gestor que também testa os
  *    fluxos de prestador) não é anunciada como profissional — sem perder
  *    nenhuma permissão, que vem de outro lugar.
+ *
+ * A foto **não** é critério (decisão de 22/12/2026): sem ela, o card e o perfil
+ * mostram as iniciais (`components/shared/AvatarPessoa`).
  *
  * Nenhum registro é apagado por esta regra.
  */
@@ -46,24 +45,18 @@ export function fotoDoCard(avatarUrl: string | null, fotoDestaqueUrl: string | n
   return null
 }
 
-export function condicaoTemFotoPublica(): SQL {
-  return sql`(coalesce(btrim(${perfisProfissionais.avatarUrl}), '') ~ ${PADRAO_FOTO_PUBLICA}
-    or coalesce(btrim(${perfisProfissionais.fotoDestaqueUrl}), '') ~ ${PADRAO_FOTO_PUBLICA})`
-}
-
 export function condicaoNaoOcultoDaVitrine(): SQL {
   return isNull(perfisProfissionais.ocultoVitrineEm)
 }
 
 /**
- * Prestador público + não ocultado + com foto + identidade pessoal.
+ * Prestador público + não ocultado + identidade pessoal. A foto é opcional.
  * Combine com conta ativa e verificada. Exige `usuarios` na consulta.
  */
 export function condicaoVitrinePublica(): SQL {
   return and(
     condicaoPrestadorPublico(),
     condicaoNaoOcultoDaVitrine(),
-    condicaoTemFotoPublica(),
     condicaoIdentidadePessoal(),
   ) as SQL
 }

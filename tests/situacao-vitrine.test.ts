@@ -9,6 +9,7 @@ import { salvarAvatarProfissional } from '@/features/perfis/actions/salvar-avata
 import { obterMeuPerfilColaborador, salvarPerfilColaborador } from '@/features/usuarios/actions/salvar-perfil-colaborador'
 import { listarUsuariosGestaoQuery } from '@/features/usuarios/queries/listar-usuarios-gestao'
 import { obterPerfilProfissionalGestao } from '@/features/usuarios/queries/obter-perfil-profissional-gestao'
+import { iniciais } from '@/lib/iniciais'
 import { criarContas, limparContas, type ContaDeTeste } from './setup/contas-de-teste'
 import { comSessao } from './setup/sessao'
 
@@ -83,24 +84,18 @@ describe('a explicação concorda com a busca pública', () => {
 })
 
 describe('colaboradora com tudo certo, menos a foto', () => {
-  it('fica fora só pela foto; ao enviá-la, entra na busca e o aviso some', async () => {
+  it('é publicada com as iniciais; a foto é sugestão, nunca pendência', async () => {
     const antes = await obterSituacaoVitrineDoPerfil(contas.colaboradora.id)
-    expect(antes?.naVitrine).toBe(false)
-    expect(antes?.exigeAcaoDoDono).toBe(true)
-    expect(chaves(antes)).toEqual(['foto'])
-    expect(await naBusca('Teste colaboradora')).toBe(false)
-    expect((await naGestao('colaboradora')).vitrine).toEqual({ naVitrine: false, motivos: ['Sem foto de perfil'] })
+    expect(antes).toMatchObject({ naVitrine: true, semFoto: true, exigeAcaoDoDono: false, pendencias: [] })
+    expect(await naBusca('Teste colaboradora')).toBe(true)
+    expect((await naGestao('colaboradora')).vitrine).toEqual({ naVitrine: true, motivos: [] })
 
     const formulario = new FormData()
     formulario.set('avatar', new File(['x'], 'foto.webp', { type: 'image/webp' }))
     const envio = await comSessao(contas.colaboradora.token, () => salvarAvatarProfissional(formulario))
     expect(envio.sucesso).toBe(true)
-
-    const depois = await obterSituacaoVitrineDoPerfil(contas.colaboradora.id)
-    expect(depois?.naVitrine).toBe(true)
-    expect(depois?.exigeAcaoDoDono).toBe(false)
+    expect(await obterSituacaoVitrineDoPerfil(contas.colaboradora.id)).toMatchObject({ naVitrine: true, semFoto: false })
     expect(await naBusca('Teste colaboradora')).toBe(true)
-    expect((await naGestao('colaboradora')).vitrine).toEqual({ naVitrine: true, motivos: [] })
   })
 
   it('reabrir e salvar o perfil preserva a opção de vitrine e a foto', async () => {
@@ -121,6 +116,13 @@ describe('colaboradora com tudo certo, menos a foto', () => {
     expect(situacao).toMatchObject({ naVitrine: false, foraPorEscolha: true, exigeAcaoDoDono: false })
     expect(chaves(situacao)).toEqual(['opcao_vitrine'])
   })
+})
+
+describe('iniciais do avatar', () => {
+  it.each([
+    ['Aline Quirino', 'AQ'], ['Dra. Ana Carolina da Silva', 'AS'], ['isaque', 'IS'],
+    ['Silva & Associados', 'SA'], ['Érica Araújo', 'ÉA'], ['  ', ''],
+  ])('%s → %s', (nome, esperado) => expect(iniciais(nome)).toBe(esperado))
 })
 
 describe('Gestão', () => {

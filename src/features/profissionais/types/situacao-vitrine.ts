@@ -2,7 +2,6 @@ export type ChaveRequisitoVitrine =
   | 'conta'
   | 'cadastro'
   | 'opcao_vitrine'
-  | 'foto'
   | 'liberacao_gestao'
   | 'identidade_pessoal'
 
@@ -27,6 +26,8 @@ export type SituacaoVitrine = {
   foraPorEscolha: boolean
   /** Conta que se apresenta como equipe Vincis: fora da vitrine por regra. */
   equipeVincis: boolean
+  /** Sem foto, o perfil é publicado com as iniciais. É sugestão, nunca pendência. */
+  semFoto: boolean
   /** Há algo que o dono precisa resolver — é o que liga o aviso do painel. */
   exigeAcaoDoDono: boolean
 }

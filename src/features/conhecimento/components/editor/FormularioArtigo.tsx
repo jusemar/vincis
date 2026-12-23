@@ -184,8 +184,8 @@ export function FormularioArtigo({ modo, artigo, categorias, elegivel = true, no
           <div role="alert" className="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
             <p>
-              Para criar e enviar artigos, seu perfil público precisa estar completo e visível na busca (com foto ou
-              logotipo). <Link href="/admin?pagina=profile" className="font-semibold text-primary underline">Completar meu perfil</Link>
+              Para criar e enviar artigos, seu perfil precisa ter foto (ou logotipo) e não estar oculto na
+              busca. <Link href="/admin?pagina=profile" className="font-semibold text-primary underline">Completar meu perfil</Link>
             </p>
           </div>
         ) : null}

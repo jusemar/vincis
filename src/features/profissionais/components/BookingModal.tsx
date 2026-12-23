@@ -1,3 +1,4 @@
+import { iniciais } from "@/lib/iniciais";
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -19,18 +20,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Professional } from '../types/profissionais';
-
-/** Iniciais para o avatar de quem ainda não enviou foto. */
-function iniciaisDoNome(nome: string) {
-  return nome
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((parte) => parte[0])
-    .join('')
-    .toUpperCase();
-}
 
 interface BookingModalProps {
   professional: Professional;
@@ -327,7 +316,7 @@ export default function BookingModal({ professional, isOpen, onClose }: BookingM
                         aria-hidden
                         className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-gold text-sm font-bold text-on-gradient"
                       >
-                        {iniciaisDoNome(professional.name)}
+                        {iniciais(professional.name)}
                       </span>
                     )}
                     <div>
@@ -622,7 +611,7 @@ export default function BookingModal({ professional, isOpen, onClose }: BookingM
                                   aria-hidden
                                   className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-gold text-base font-bold text-on-gradient"
                                 >
-                                  {iniciaisDoNome(professional.name)}
+                                  {iniciais(professional.name)}
                                 </span>
                               )}
                               <div>

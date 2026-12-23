@@ -29,7 +29,7 @@ export async function pesquisarProfissionaisReais(
     filtros.tipoPrestador === "todos"
       ? condicaoPrestadorHabilitado()
       : filtros.tipoPrestador === "publico"
-        ? // Vitrine: público, não ocultado pela Gestão e com foto (regra única).
+        ? // Vitrine: público e não ocultado pela Gestão (regra única).
           condicaoVitrinePublica()
         : condicaoPrestadorHabilitadoDoTipo(filtros.tipoPrestador),
   ];

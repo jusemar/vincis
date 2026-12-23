@@ -16,7 +16,7 @@ const identificadorPrestador = z.string().uuid()
  * pela meta robots do perfil, para que os dois nunca discordem.
  *
  * Os critérios são os da vitrine (`lib/vitrine-publica`) — conta ativa,
- * verificada, prestador público, não ocultado pela Gestão e com foto —, mais
+ * verificada, prestador público e não ocultado pela Gestão —, mais
  * uma exclusão: as contas de
  * demonstração (`@vincis.local`, domínio reservado que não recebe e-mail) têm
  * dados fictícios e não devem chegar ao índice do Google. Elas continuam
@@ -26,7 +26,7 @@ function condicaoPerfilIndexavel(): SQL {
   return and(
     eq(usuarios.status, 'ativo'),
     condicaoContaVerificada(),
-    // Vitrine pública: prestador público, não ocultado e com foto.
+    // Vitrine pública: prestador público e não ocultado.
     condicaoVitrinePublica(),
     // coalesce: conta criada só com celular (e-mail nulo) não é conta demo — sem
     // ele, `not (NULL ilike …)` daria NULL e o perfil sumiria do índice.

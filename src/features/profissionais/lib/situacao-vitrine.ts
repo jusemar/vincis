@@ -1,7 +1,7 @@
 import { prestadorHabilitado } from '@/features/usuarios/lib/tipos-pessoa'
 import { contaVerificada } from '@/features/usuarios/lib/verificacao-conta'
 import type { RequisitoVitrine, SituacaoVitrine } from '../types/situacao-vitrine'
-import { ehFotoPublicaValida } from './vitrine-publica'
+import { fotoDoCard } from './vitrine-publica'
 
 export type DadosParaVitrine = {
   statusConta: string
@@ -77,13 +77,6 @@ export function avaliarSituacaoVitrine(dados: DadosParaVitrine): SituacaoVitrine
         orientacao: 'Marque "Exibir meu perfil na vitrine pública" e salve o perfil.',
         motivoGestao: 'Exibição pública não ativada pelo colaborador',
       })
-    requisitos.push({
-      chave: 'foto',
-      rotulo: 'Foto de perfil',
-      atendido: ehFotoPublicaValida(perfil.avatarUrl) || ehFotoPublicaValida(perfil.fotoDestaqueUrl),
-      orientacao: 'Adicione sua foto (ou o logotipo do escritório).',
-      motivoGestao: 'Sem foto de perfil',
-    })
     // Os dois últimos são exceções: só viram linha da lista quando se aplicam.
     if (perfil.ocultoVitrineEm)
       requisitos.push({
@@ -113,6 +106,7 @@ export function avaliarSituacaoVitrine(dados: DadosParaVitrine): SituacaoVitrine
     pendencias,
     foraPorEscolha,
     equipeVincis,
+    semFoto: Boolean(perfil) && !fotoDoCard(perfil!.avatarUrl, perfil!.fotoDestaqueUrl),
     // Quem preferiu trabalhar só nos escritórios, ou responde pela Vincis, não
     // tem nada a corrigir: cobrar essas pessoas seria um aviso eterno.
     exigeAcaoDoDono: pendencias.length > 0 && !foraPorEscolha && !equipeVincis,

@@ -24,7 +24,7 @@ export async function listarLocalizacoesPublicas(): Promise<string[]> {
       and(
         eq(usuarios.status, 'ativo'),
         condicaoContaVerificada(),
-        // Mesma regra da vitrine: público, não ocultado e com foto.
+        // Mesma regra da vitrine: público e não ocultado.
         condicaoVitrinePublica(),
         sql`length(btrim(${perfisProfissionais.cidade})) > 0`,
       ),

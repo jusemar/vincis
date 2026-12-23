@@ -7,9 +7,9 @@ import {
   TAMANHO_PAGINA_LISTA,
 } from '@/features/admin/lib/filtro-atendimentos'
 import {
-  iniciais,
   mapearAtendimentoParaCard,
 } from '@/features/admin/lib/atendimentos-reais'
+import { iniciais } from '@/lib/iniciais'
 import { calcularProgresso } from '@/features/atendimentos/lib/progresso-checklist'
 import type { AtendimentoOperacionalDTO } from '@/features/atendimentos/types/atendimento'
 import { EMPTY_FILTERS } from '@/features/admin/components/atendimentos/FiltersPanel'

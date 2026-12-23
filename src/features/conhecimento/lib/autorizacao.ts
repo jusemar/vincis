@@ -13,8 +13,8 @@ import { validarGestorVincis } from '@/features/usuarios/lib/validar-gestor-vinc
  *
  * **Autor profissional**: prestador habilitado da sessão (`obterPrestadorSessao`
  * relê sessão e cadastro) com perfil público. Para **criar** e **enviar** o
- * artigo o perfil precisa estar na vitrine (foto, não ocultado): é o perfil
- * que o artigo vai exibir e linkar. Para continuar editando um rascunho basta
+ * artigo o perfil precisa de foto e de não estar ocultado: é o perfil que o
+ * artigo vai exibir e linkar. A foto é exigência dos artigos, não da vitrine. Para continuar editando um rascunho basta
  * ser prestador público — ninguém perde o texto por ter trocado a foto.
  *
  * **Moderador**: só o Gestor da Plataforma (mesma porta do CMS).
@@ -23,7 +23,7 @@ import { validarGestorVincis } from '@/features/usuarios/lib/validar-gestor-vinc
 export type AutorSessao = {
   usuarioId: string
   nome: string
-  /** Perfil na vitrine (foto, não ocultado): pode criar e enviar artigos. */
+  /** Com foto e não ocultado: pode criar e enviar artigos. */
   elegivelParaPublicar: boolean
 }
 
@@ -52,8 +52,8 @@ export async function obterAutorDaSessao(): Promise<AutorSessao | null> {
   if (!linha) return null
 
   /*
-    Pode criar/enviar quem tem foto pública e não foi ocultado. Para a
-    identidade `pessoal` isso é exatamente estar na vitrine; a equipe Vincis
+    Pode criar/enviar quem tem foto pública e não foi ocultado. A
+    vitrine não exige foto; assinar um artigo, sim. A equipe Vincis
     (Gestor que também opera como prestador) fica fora da vitrine por regra,
     mas continua podendo escrever — e assina como equipe, não pelo cadastro.
   */
@@ -66,7 +66,7 @@ export async function obterAutorDaSessao(): Promise<AutorSessao | null> {
 }
 
 export const MENSAGEM_AUTOR_INELEGIVEL =
-  'Para publicar artigos, seu perfil público precisa estar completo e visível na busca (com foto ou logotipo).'
+  'Para publicar artigos, seu perfil precisa ter foto (ou logotipo) e não estar oculto na busca.'
 
 export async function obterModeradorDaSessao() {
   return validarGestorVincis()

@@ -51,8 +51,9 @@ import { ModalContratacaoConsultoria } from './ModalContratacaoConsultoria'
 export type ConsultoriaPublicaProps = {
   nomeExibido: string
   agendaInicial: AgendaDoMesDTO | null
-  /** Repassados ao card: a foto grande do perfil e, em edição, seus controles. */
+  /** Repassados ao card: a foto grande, a dos cards e, em edição, os controles. */
   fotoUrl?: string | null
+  avatarUrl?: string | null
   controlesFoto?: React.ReactNode
 }
 
@@ -69,6 +70,7 @@ export function ConsultoriaPublica({
   nomeExibido,
   agendaInicial,
   fotoUrl,
+  avatarUrl,
   controlesFoto,
 }: ConsultoriaPublicaProps) {
   const router = useRouter()
@@ -167,6 +169,7 @@ export function ConsultoriaPublica({
         agendaInicial={agendaInicial}
         onAgendar={abrirComSelecao}
         fotoUrl={fotoUrl}
+        avatarUrl={avatarUrl}
         controlesFoto={controlesFoto}
       />
       {selecao ? (

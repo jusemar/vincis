@@ -205,8 +205,8 @@ export function OnboardingColaborador({
               <div>
                 <h2 className="font-semibold">Foto de perfil</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Aparece no seu card e é necessária para o perfil ser exibido na
-                  busca de profissionais. Ela é salva assim que você envia.
+                  Opcional. Sem foto, seu card e seu perfil público mostram suas
+                  iniciais. Ela é salva assim que você envia.
                 </p>
               </div>
             </div>
@@ -333,7 +333,6 @@ export function OnboardingColaborador({
                       <span className="block text-xs text-muted-foreground">
                         Seu perfil e seus serviços aparecem em Profissionais para clientes da Vincis.
                         Desmarcado, você atua apenas nos escritórios que convidarem você.
-                        A foto de perfil também é necessária{editando ? "" : " e pode ser enviada em Meu Perfil, depois deste cadastro"}.
                       </span>
                     </span>
                   </label>

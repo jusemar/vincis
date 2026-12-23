@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CheckCircle2, CircleAlert, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { Camera, CheckCircle2, CircleAlert, ExternalLink, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -80,6 +80,12 @@ export function CartaoSituacaoVitrine({
               </li>
             ))}
           </ul>
+        )}
+        {situacao.semFoto && !situacao.equipeVincis && (
+          <p className="flex items-start gap-2 border-t pt-4 text-sm text-muted-foreground">
+            <Camera className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Foto opcional: sem ela, seu perfil mostra suas iniciais. Uma foto ajuda os clientes a reconhecerem você.
+          </p>
         )}
       </CardContent>
     </Card>

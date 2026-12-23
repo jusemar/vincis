@@ -1,5 +1,6 @@
 'use client'
 
+import { AvatarPessoa } from '@/components/shared/AvatarPessoa'
 import { useCallback, useRef, useState, useTransition } from 'react'
 import { ChevronLeft, ChevronRight, Heart, Share2, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -62,11 +63,13 @@ const DIAS_DA_SEMANA_INICIAIS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 function Moldura({
   nome,
   fotoUrl,
+  avatarUrl,
   controlesFoto,
   children,
 }: {
   nome: string
   fotoUrl?: string | null
+  avatarUrl?: string | null
   controlesFoto?: React.ReactNode
   children: React.ReactNode
 }) {
@@ -74,8 +77,8 @@ function Moldura({
     <div className="bg-card rounded-2xl overflow-hidden border border-border shadow-sm">
       {/*
         A foto é do perfil, não da consultoria: chega pronta por props, junto
-        dos controles de edição quando o dono está editando. Sem foto e sem
-        controles, nada é renderizado — nem moldura, nem espaço reservado.
+        dos controles de edição quando o dono está editando. Sem foto grande,
+        entra o mesmo avatar do card da busca (foto dos cards ou iniciais).
       */}
       {fotoUrl ? (
         <div className="relative h-48">
@@ -101,7 +104,16 @@ function Moldura({
           {controlesFoto}
         </div>
       ) : (
-        controlesFoto
+        <>
+          {controlesFoto}
+          <div className="grid place-items-center bg-primary/5 py-8">
+            <AvatarPessoa
+              nome={nome}
+              fotoUrl={avatarUrl}
+              className="size-32 text-5xl shadow-card ring-4 ring-background"
+            />
+          </div>
+        </>
       )}
       {children}
     </div>
@@ -128,8 +140,10 @@ export type CardConsultoriaProps = {
    * pagamento, nenhum Atendimento.
    */
   onAgendar?: (selecao: SelecaoDeConsultoria) => void
-  /** Foto grande do perfil exibido. Ausente/nula = o card começa direto no conteúdo. */
+  /** Foto grande do perfil exibido. Ausente/nula = entra o avatar redondo. */
   fotoUrl?: string | null
+  /** Foto dos cards da busca, usada no avatar. Nula = iniciais do nome. */
+  avatarUrl?: string | null
   /** Controles de edição da foto, entregues pelo perfil só quando o dono edita. */
   controlesFoto?: React.ReactNode
 }
@@ -139,6 +153,7 @@ export function CardConsultoria({
   agendaInicial,
   onAgendar,
   fotoUrl,
+  avatarUrl,
   controlesFoto,
 }: CardConsultoriaProps) {
   const [agenda, setAgenda] = useState<AgendaDoMesDTO | null>(agendaInicial)
@@ -189,7 +204,7 @@ export function CardConsultoria({
 
   if (!consultoria || !agenda?.hoje || !agenda.ultimoDia) {
     return (
-      <Moldura nome={nomeExibido} fotoUrl={fotoUrl} controlesFoto={controlesFoto}>
+      <Moldura nome={nomeExibido} fotoUrl={fotoUrl} avatarUrl={avatarUrl} controlesFoto={controlesFoto}>
         <div className="p-6">
           <p className="text-sm text-muted-foreground">
             Consultoria indisponível no momento.
@@ -262,7 +277,7 @@ export function CardConsultoria({
   }
 
   return (
-    <Moldura nome={nomeExibido} fotoUrl={fotoUrl} controlesFoto={controlesFoto}>
+    <Moldura nome={nomeExibido} fotoUrl={fotoUrl} avatarUrl={avatarUrl} controlesFoto={controlesFoto}>
       <div className="p-6">
         <div className="flex items-baseline gap-1 mb-6">
           {/* Advogado: honorário combinado direto, sem preço na vitrine. */}

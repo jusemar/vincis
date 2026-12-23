@@ -29,7 +29,7 @@ type Props = {
  * Com foto: ficam sobre a própria imagem (trocar/remover). Sem foto: um botão
  * discreto "Adicionar imagem" no topo do card — que é o único sinal de foto
  * ausente, e só o dono editando o vê. O visitante comum nunca recebe este
- * componente, então nunca vê placeholder.
+ * componente: para ele, o card mostra apenas o avatar.
  *
  * Grava na hora, independente do "Salvar" do perfil: a foto é um arquivo no
  * storage, não um campo de rascunho (mesma regra do avatar).

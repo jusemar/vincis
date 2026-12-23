@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Briefcase, GraduationCap, MapPin, Star } from "lucide-react";
+import { AvatarPessoa } from "@/components/shared/AvatarPessoa";
 import { cn } from "@/lib/utils";
 import { ROTULO_PERFIL } from "@/features/perfil-pro/constants/perfil-pro";
 import { tituloDoEscritorio } from "@/features/empresas/lib/titulo-escritorio";
@@ -11,18 +11,6 @@ import { identificacaoProfissional } from "../lib/identificacao-profissional";
 import { SeloModeloContratacao } from "./SeloModeloContratacao";
 import type { Professional } from "../types/profissionais";
 import { caminhoDoPerfilPublico } from "@/features/perfis/constants/rotas-perfil";
-
-/** Iniciais para o avatar de quem ainda não enviou foto. */
-function iniciais(nome: string) {
-  return nome
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((parte) => parte[0])
-    .join("")
-    .toUpperCase();
-}
 
 /** Subtítulo genérico usado quando o cadastro não tem especialidade nem área. */
 const SUBTITULO_GENERICO = "Atendimento profissional";
@@ -43,7 +31,6 @@ const ProfessionalCard = ({
   const router = useRouter();
   // Preço no azul-marinho do botão, só no dark e só na vitrine pública.
   const precoDark = variant === "adminEquipe" ? undefined : "dark:!text-secondary";
-  const [fotoFalhou, setFotoFalhou] = useState(false);
 
   const {
     name,
@@ -123,30 +110,11 @@ const ProfessionalCard = ({
             style={{ background: "var(--gradient-gold)" }}
             aria-hidden
           />
-          {/*
-            Sem foto não existe `<img>`: `src=""` faz o navegador reemitir a
-            requisição da própria página e polui o console. O recuo é o mesmo
-            das demais telas — iniciais sobre o gradiente da marca.
-          */}
-          <div className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-full shadow-card ring-2 ring-border transition-transform duration-500 group-hover:scale-105 sm:h-24 sm:w-24">
-            {photo && !fotoFalhou ? (
-              <img
-                src={photo}
-                alt={name}
-                width={256}
-                height={256}
-                onError={() => setFotoFalhou(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="grid h-full w-full place-items-center bg-gradient-gold text-2xl font-bold text-on-gradient"
-              >
-                {iniciais(name)}
-              </span>
-            )}
-          </div>
+          <AvatarPessoa
+            nome={name}
+            fotoUrl={photo}
+            className="h-20 w-20 text-2xl shadow-card ring-2 ring-border transition-transform duration-500 group-hover:scale-105 sm:h-24 sm:w-24 sm:text-3xl"
+          />
         </div>
 
         <div className="min-w-0 flex-1">

@@ -209,8 +209,8 @@ export async function PaginaPerfilPublico({
     : null;
 
   /*
-    Orientação ao dono quando o perfil está fora da vitrine (sem foto ou
-    ocultado pela Gestão). Só ele vê; o visitante não recebe esse dado.
+    Orientação ao dono quando o perfil está fora da vitrine (ocultado
+    pela Gestão, por exemplo). Só ele vê; o visitante não recebe esse dado.
   */
   const situacaoVitrine = podeEditar && prestadorId
     ? await obterSituacaoVitrineDoPerfil(prestadorId)

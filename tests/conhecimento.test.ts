@@ -190,13 +190,13 @@ describe('regras puras', () => {
 })
 
 describe('vitrine e endereços dos perfis', () => {
-  it('sem foto e ocultado ficam fora da busca pública e do índice; com foto entra', async () => {
+  it('ocultado fica fora da busca pública e do índice; a foto é opcional', async () => {
     const { profissionais } = await pesquisarProfissionaisReais({ tipoPrestador: 'publico', busca: 'Teste', porPagina: 30 })
     const ids = profissionais.map(({ id }) => id)
     expect(ids).toContain(contas.autora.id)
-    expect(ids).not.toContain(contas.semfoto.id)
+    expect(ids).toContain(contas.semfoto.id)
     expect(ids).not.toContain(contas.oculto.id)
-    expect(await perfilEhIndexavel(contas.semfoto.id)).toBe(false)
+    expect(await perfilEhIndexavel(contas.semfoto.id)).toBe(true)
     expect(await perfilEhIndexavel(contas.oculto.id)).toBe(false)
   })
 
@@ -220,7 +220,7 @@ describe('vitrine e endereços dos perfis', () => {
 describe('fluxo editorial', () => {
   let artigoId: string
 
-  it('perfil fora da vitrine e cliente não criam artigo', async () => {
+  it('perfil sem foto e cliente não criam artigo', async () => {
     entrarComo(contas.semfoto.token)
     const semFoto = await salvarArtigoProfissional({ dados: dadosCompletos('Artigo sem foto no perfil'), intencao: 'rascunho' })
     expect(semFoto.sucesso).toBe(false)

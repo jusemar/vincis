@@ -577,8 +577,8 @@ export default function PerfilProfissionalV2({
   const [rascunhoFaq, setRascunhoFaq] = useState<RascunhoPergunta[]>(() => construirRascunhoFaq(faq));
   const [salvando, setSalvando] = useState(false);
   /**
-   * Foto grande do perfil — a única imagem desta página. O avatar dos cards
-   * (`avatar_url`) não aparece aqui; é editado em Admin > Meu perfil.
+   * Foto grande do perfil. Sem ela, o card da direita mostra o avatar da busca
+   * (`avatar_url` ou iniciais), que é editado em Admin > Meu perfil.
    *
    * Upload/remoção são imediatos, independentes do "Salvar" geral: a foto já
    * existe como arquivo no storage assim que confirmada. A URL fica em estado
@@ -1027,7 +1027,7 @@ export default function PerfilProfissionalV2({
 
               {/*
                 Só o nome: a foto desta página é a grande, no card da direita.
-                O avatar (`avatar_url`) fica para os cards de `/profissionais`.
+                O avatar da busca entra naquele mesmo card quando não há foto grande.
               */}
               <motion.h1
                 initial={{ opacity: 0, y: 12 }}
@@ -2075,6 +2075,7 @@ export default function PerfilProfissionalV2({
                 nomeExibido={nomeExibido}
                 agendaInicial={agendaConsultoria ?? null}
                 fotoUrl={fotoDestaqueExibida}
+                avatarUrl={identidade?.avatarUrl}
                 controlesFoto={
                   emEdicao ? (
                     <ControlesFotoDestaque
