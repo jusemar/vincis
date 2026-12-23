@@ -24,6 +24,8 @@ import {
   salvarIntencao,
 } from '@/features/servicos/lib/contexto-contratacao';
 import type { ModeloPreco } from '@/features/servicos/schemas/servico';
+import { ContadorCaracteres } from '@/components/shared/ContadorCaracteres';
+import { LIMITES_TEXTO_PERFIL, MENSAGENS_LIMITE_PERFIL } from '@/features/usuarios/constants/limites-texto-perfil';
 import { useAuth } from '@/features/usuarios/hooks/useAuth';
 import { ROTULO_PERFIL } from '@/features/perfil-pro/constants/perfil-pro';
 import { SeloModeloContratacao } from '@/features/profissionais/components/SeloModeloContratacao';
@@ -651,6 +653,15 @@ export default function PerfilProfissionalV2({
 
   async function salvarEdicao() {
     if (salvando) return;
+    // Conferido antes de enviar: os blocos salvam em paralelo, e um texto longo
+    // demais não pode deixar metade do perfil gravada. O servidor confere de novo.
+    const excedido = (['apresentacao', 'sobreTitulo', 'sobreTexto'] as const).find(
+      (campo) => rascunho[campo].trim().length > LIMITES_TEXTO_PERFIL[campo],
+    );
+    if (excedido) {
+      toast.error(MENSAGENS_LIMITE_PERFIL[excedido]);
+      return;
+    }
     setSalvando(true);
     try {
       // Os quatro blocos salvam juntos, no mesmo clique em "Salvar" — a pessoa
@@ -1103,9 +1114,12 @@ export default function PerfilProfissionalV2({
                     value={rascunho.apresentacao}
                     onChange={(e) => setRascunho((r) => ({ ...r, apresentacao: e.target.value }))}
                     rows={3}
+                    aria-label="Breve apresentação"
+                    aria-describedby="apresentacao-contador"
                     placeholder="Escreva uma apresentação para o seu perfil público."
                     className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base sm:text-[17px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                   />
+                  <ContadorCaracteres id="apresentacao-contador" valor={rascunho.apresentacao} limite={LIMITES_TEXTO_PERFIL.apresentacao} />
                 </div>
               ) : apresentacaoExibida.trim() ? (
                 <motion.p
@@ -1223,12 +1237,17 @@ export default function PerfilProfissionalV2({
               </span>
             </div>
             {emEdicao ? (
+              <div className="mb-4">
               <input
+                aria-label="Título de Sobre o atendimento"
+                aria-describedby="sobre-titulo-contador"
                 value={rascunho.sobreTitulo}
                 onChange={(e) => setRascunho((r) => ({ ...r, sobreTitulo: e.target.value }))}
                 placeholder="Adicionar título (ex.: Especialista em rotinas fiscais)"
-                className="w-full text-3xl font-bold tracking-tight text-foreground mb-4 rounded-xl border border-border bg-background px-3 py-2 placeholder:text-muted-foreground placeholder:text-base placeholder:font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                className="w-full text-3xl font-bold tracking-tight text-foreground rounded-xl border border-border bg-background px-3 py-2 placeholder:text-muted-foreground placeholder:text-base placeholder:font-normal focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
+              <ContadorCaracteres id="sobre-titulo-contador" valor={rascunho.sobreTitulo} limite={LIMITES_TEXTO_PERFIL.sobreTitulo} />
+              </div>
             ) : (
               sobreTituloExibido && (
                 <h2 className="text-3xl font-bold tracking-tight text-foreground mb-4">
@@ -1237,13 +1256,18 @@ export default function PerfilProfissionalV2({
               )
             )}
             {emEdicao ? (
+              <div className="mb-6">
               <textarea
+                aria-label="Descrição de Sobre o atendimento"
+                aria-describedby="sobre-texto-contador"
                 value={rascunho.sobreTexto}
                 onChange={(e) => setRascunho((r) => ({ ...r, sobreTexto: e.target.value }))}
                 rows={3}
                 placeholder="Adicionar texto complementar sobre a atuação."
-                className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 mb-6"
+                className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
+              <ContadorCaracteres id="sobre-texto-contador" valor={rascunho.sobreTexto} limite={LIMITES_TEXTO_PERFIL.sobreTexto} />
+              </div>
             ) : (
               sobreTextoExibido && (
                 <p className="text-base text-muted-foreground leading-relaxed mb-6">

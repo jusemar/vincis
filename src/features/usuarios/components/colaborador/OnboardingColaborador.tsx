@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
+import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { CheckCircle2, HandHeart, MapPin, Search } from "lucide-react";
@@ -106,6 +108,7 @@ export function OnboardingColaborador({
     },
   });
   const cep = useWatch({ control, name: "cep" });
+  const apresentacao = useWatch({ control, name: "apresentacao" });
 
   function aoFalharValidacao(erros: FieldErrors<PerfilColaboradorDTO>) {
     const primeiroCampo = Object.keys(erros)[0];
@@ -356,10 +359,17 @@ export function OnboardingColaborador({
                     </div>
                   </div>
                   <div className="sm:col-span-2">
-                    <Label>Breve apresentação</Label>
+                    <Label htmlFor="apresentacao">Breve apresentação</Label>
                     <Textarea
+                      id="apresentacao"
+                      aria-describedby="apresentacao-contador"
                       className="mt-2 min-h-28"
                       {...register("apresentacao")}
+                    />
+                    <ContadorCaracteres
+                      id="apresentacao-contador"
+                      valor={apresentacao}
+                      limite={LIMITES_TEXTO_PERFIL.apresentacao}
                     />
                     {erro("apresentacao")}
                   </div>

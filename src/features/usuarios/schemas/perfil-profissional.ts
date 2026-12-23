@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITES_TEXTO_PERFIL, MENSAGENS_LIMITE_PERFIL } from "../constants/limites-texto-perfil";
 
 export const CATEGORIAS_PROFISSIONAIS = [
   "contabilidade",
@@ -9,14 +10,14 @@ export const CATEGORIAS_PROFISSIONAIS = [
  * Resumo do perfil (o parágrafo do topo do perfil público).
  *
  * Opcional: o perfil público pode ficar sem resumo, e o cabeçalho então não
- * reserva espaço para ele. Preenchido, mantém os limites de sempre (30 a 1000
+ * reserva espaço para ele. Preenchido, mantém os limites de sempre (30 a 150
  * caracteres). Uma regra só para o cadastro profissional, o do colaborador e a
  * edição da vitrine — o campo é o mesmo nos três.
  */
 export const apresentacaoDoPerfil = z
   .string()
   .trim()
-  .max(1000, "A apresentação deve ter no máximo 1000 caracteres.")
+  .max(LIMITES_TEXTO_PERFIL.apresentacao, MENSAGENS_LIMITE_PERFIL.apresentacao)
   .refine((texto) => texto === "" || texto.length >= 30, {
     message: "A apresentação deve ter pelo menos 30 caracteres (ou ficar em branco).",
   });

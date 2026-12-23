@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
+import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import {
@@ -116,6 +118,7 @@ export function OnboardingProfissional({
   const categoria = useWatch({ control, name: "tipoProfissional" });
   const modalidade = useWatch({ control, name: "modalidadeAtuacao" });
   const cep = useWatch({ control, name: "cep" });
+  const apresentacao = useWatch({ control, name: "apresentacao" });
 
   async function continuar() {
     const campos: Record<number, (keyof PerfilProfissionalDTO)[]> = {
@@ -532,10 +535,17 @@ export function OnboardingProfissional({
                     </div>
                   )}
                   <div className="sm:col-span-2">
-                    <Label>Breve apresentação</Label>
+                    <Label htmlFor="apresentacao">Breve apresentação</Label>
                     <Textarea
+                      id="apresentacao"
+                      aria-describedby="apresentacao-contador"
                       className="mt-2 min-h-28"
                       {...register("apresentacao")}
+                    />
+                    <ContadorCaracteres
+                      id="apresentacao-contador"
+                      valor={apresentacao}
+                      limite={LIMITES_TEXTO_PERFIL.apresentacao}
                     />
                     {erro("apresentacao")}
                   </div>

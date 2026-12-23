@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
+import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import {
@@ -244,6 +246,7 @@ export function ProfessionalProfileContent({
   const certificacoes = useWatch({ control, name: "certificacoes" }) ?? "";
   const areasAtuacao = useWatch({ control, name: "areasAtuacao" }) ?? "";
   const modalidade = useWatch({ control, name: "modalidadeAtuacao" });
+  const apresentacao = useWatch({ control, name: "apresentacao" });
   const valorHora = useWatch({ control, name: "valorHora" }) ?? 0;
   const disponivelAtendimento = useWatch({
     control,
@@ -653,11 +656,21 @@ export function ProfessionalProfileContent({
           <Card className="border-amber-500/15 shadow-card">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">
-                Apresentação profissional
+                Breve apresentação
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Textarea className="min-h-28" {...register("apresentacao")} />
+              <Textarea
+                aria-label="Breve apresentação"
+                aria-describedby="apresentacao-contador"
+                className="min-h-28"
+                {...register("apresentacao")}
+              />
+              <ContadorCaracteres
+                id="apresentacao-contador"
+                valor={apresentacao}
+                limite={LIMITES_TEXTO_PERFIL.apresentacao}
+              />
               {erro("apresentacao")}
             </CardContent>
           </Card>

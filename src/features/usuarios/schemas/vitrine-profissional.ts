@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIMITES_TEXTO_PERFIL, MENSAGENS_LIMITE_PERFIL } from "../constants/limites-texto-perfil";
 import { REGIMES_TRIBUTARIOS, apresentacaoDoPerfil } from "./perfil-profissional";
 
 /**
@@ -56,8 +57,16 @@ export const VitrineProfissionalSchema = z.object({
    * é gravado — deriva de `tipoProfissional` na apresentação, um campo
    * protegido que esta whitelist nem aceita.
    */
-  sobreTitulo: z.string().trim().max(160).optional().default(""),
-  sobreTexto: z.string().trim().max(2000).optional().default(""),
+  sobreTitulo: z
+    .string()
+    .trim()
+    .max(LIMITES_TEXTO_PERFIL.sobreTitulo, MENSAGENS_LIMITE_PERFIL.sobreTitulo)
+    .optional().default(""),
+  sobreTexto: z
+    .string()
+    .trim()
+    .max(LIMITES_TEXTO_PERFIL.sobreTexto, MENSAGENS_LIMITE_PERFIL.sobreTexto)
+    .optional().default(""),
 });
 
 export type VitrineProfissionalDTO = z.input<typeof VitrineProfissionalSchema>;
