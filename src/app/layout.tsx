@@ -7,6 +7,7 @@ import Footer from "@/components/shared/Footer";
 import { ScriptTemaInicial } from "@/components/shared/ScriptTemaInicial";
 import { obterAtendimentoPublico } from "@/features/suporte/queries/atendimento-publico";
 import "./globals.css";
+import { emissorAnunciado } from "@/features/emissor-fiscal/lib/publicacao";
 
 // metadataBase no domínio canônico, padrão sem "SaaS" e sem meta keywords.
 // Regras e textos em `features/seo`.
@@ -52,7 +53,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased">
         <Providers>
-          <AppChrome navegacaoCabecalho={navegacaoCabecalho} rodape={<Footer contato={atendimento.contato} />} rodapeHome={<Footer contato={null} />}>
+          <AppChrome mostrarEmissor={emissorAnunciado()} navegacaoCabecalho={navegacaoCabecalho} rodape={<Footer contato={atendimento.contato} />} rodapeHome={<Footer contato={null} />}>
             {children}
           </AppChrome>
         </Providers>

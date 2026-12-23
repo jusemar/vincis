@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { BlocoContato } from '@/features/suporte/schemas/conteudo-publico';
 import { DADOS_INSTITUCIONAIS } from '@/features/institucional/constants/dados';
+import { emissorAnunciado } from '@/features/emissor-fiscal/lib/publicacao';
 import { GRUPOS_RODAPE, type GrupoRodape } from '@/features/institucional/constants/rotas';
 import { LogoVincis } from "@/components/shared/LogoVincis";
 
@@ -26,6 +27,7 @@ function ColunaLinks({ grupo }: { grupo: GrupoRodape }) {
           <li key={link.href}>
             <Link
               href={link.href}
+              prefetch={['/emitir-nota-fiscal', '/certificado-digital'].includes(link.href) ? false : undefined}
               className="alvo-toque-h group flex items-center gap-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               <span className="break-words">{link.texto}</span>
@@ -56,12 +58,18 @@ export default function Footer(_props: { contato?: BlocoContato | null }) {
             <p className="max-w-sm text-sm leading-6 text-muted-foreground">
               Plataforma digital que conecta clientes a profissionais independentes das áreas contábil e jurídica.
             </p>
-
-
           </div>
 
           {GRUPOS_RODAPE.map((grupo) => (
-            <ColunaLinks key={grupo.titulo} grupo={grupo} />
+            <ColunaLinks
+              key={grupo.titulo}
+              grupo={grupo.titulo === 'Serviços' && emissorAnunciado()
+                ? { ...grupo, links: [...grupo.links,
+                    { texto: 'Emitir nota fiscal', href: '/emitir-nota-fiscal' },
+                    { texto: 'Certificado digital', href: '/certificado-digital' },
+                  ] }
+                : grupo}
+            />
           ))}
         </div>
       </div>

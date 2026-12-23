@@ -258,3 +258,14 @@ export { transacoesOauthRelations } from './tables/transacoes_oauth/relacoes'
 
 export { googlePendencias } from './tables/google_pendencias/tabela'
 export { googlePendenciasRelations } from './tables/google_pendencias/relacoes'
+
+export { emissorEmpresas } from './tables/emissor_empresas/tabela'
+export { emissorEmpresasRelations } from './tables/emissor_empresas/relacoes'
+
+export { emissorAcessos } from './tables/emissor_acessos/tabela'
+export { emissorAcessosRelations } from './tables/emissor_acessos/relacoes'
+
+export { emissorMarcas } from './tables/emissor_marcas/tabela'
+export { emissorMarcasRelations } from './tables/emissor_marcas/relacoes'
+
+export { emissorCofreCopias } from './tables/emissor_cofre_copias/tabela'

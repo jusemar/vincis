@@ -4,6 +4,7 @@ import { processarAvisosDePrazo } from '@/features/notificacoes/lib/avisos-de-pr
 import { processarOportunidadesVencidas } from '@/features/oportunidades/lib/processar-vencidas'
 import { reconciliarCobrancasPix } from '@/features/pagamentos/lib/webhook-efi'
 import { prepararMensalidadesDosPlanos } from '@/features/assinaturas/lib/mensalidades'
+import { conferirCopiasDoCofre } from '@/features/emissor-fiscal/lib/cofre'
 import { processarLembretesDeConsultoria } from './processar-lembretes-consultoria'
 
 /**
@@ -175,6 +176,20 @@ export async function processarPrazos(agora = new Date()): Promise<ResumoDoAgend
     falhas,
   )
   if (mensalidades.falhas > 0) falhas.push('mensalidades-planos')
+
+  /**
+   * As cópias do cofre dos certificados.
+   *
+   * Só confere se chegou cópia recente e avisa a Gestão quando não chegou.
+   * Sem o cofre configurado, não faz nada. Cópia atrasada conta como falha,
+   * para aparecer também no painel de execuções.
+   */
+  const cofre = await isolar(
+    { nome: 'copias-do-cofre', executar: () => conferirCopiasDoCofre(agora) },
+    { emDia: true, avisos: 0 },
+    falhas,
+  )
+  if (!cofre.emDia) falhas.push('copias-do-cofre')
 
   return {
     duracaoMs: Date.now() - inicio,

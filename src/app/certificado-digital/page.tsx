@@ -4,6 +4,7 @@ import { ListChecks, UserCheck, BadgeCheck, FileSignature } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { AjudaHome } from "@/features/suporte/components/AjudaHome";
 import { ATENDIMENTO_INICIAL } from "@/features/suporte/constants/atendimento-inicial";
+import { emissorAnunciado } from "@/features/emissor-fiscal/lib/publicacao";
 import type { PerguntaPublica } from "@/features/suporte/schemas/conteudo-publico";
 
 export const metadata: Metadata = {
@@ -24,8 +25,7 @@ const contato = ATENDIMENTO_INICIAL
   .find(atendimento => atendimento.tipo === "contato") ?? null;
 
 export default function CertificadoDigitalPage() {
-  // O emissor ainda está disponível apenas no ambiente local.
-  const emissorLocal = process.env.NODE_ENV === "development";
+  const emissorDisponivel = emissorAnunciado();
 
   return (
     <>
@@ -35,11 +35,11 @@ export default function CertificadoDigitalPage() {
           <div className="max-w-2xl space-y-2">
               <h2 className="text-lg font-semibold">Já possuo certificado digital</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {emissorLocal ? "Confira os requisitos do emissor." : "Consulte o atendimento para verificar a compatibilidade."} Se o seu certificado estiver válido e for compatível, não será preciso adquirir outro.
+                {emissorDisponivel ? "Confira os requisitos do emissor." : "Consulte o atendimento para verificar a compatibilidade."} Se o seu certificado estiver válido e for compatível, não será preciso adquirir outro.
               </p>
           </div>
-          <a href={emissorLocal ? "/emitir-nota-fiscal" : "/contato"} className={buttonVariants({ variant: "outline" })}>
-            {emissorLocal ? "Conhecer o emissor gratuito" : "Consultar compatibilidade"}
+          <a href={emissorDisponivel ? "/emitir-nota-fiscal" : "/contato"} className={buttonVariants({ variant: "outline" })}>
+            {emissorDisponivel ? "Conhecer o emissor gratuito" : "Consultar compatibilidade"}
           </a>
         </section>
         <section>

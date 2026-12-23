@@ -27,6 +27,12 @@ export async function POST(request: NextRequest) {
 
     const hash = createHash("sha256").update(token).digest("hex");
 
+    if (process.env.NODE_ENV === "development" &&
+        ["localhost:5173", "127.0.0.1:5173"].includes(request.headers.get("host") ?? "")) {
+      const { revogarSessaoFiscalLocal } = await import("@/app/emitir-nota-fiscal/acesso/ponte-local");
+      await revogarSessaoFiscalLocal(token);
+    }
+
     await db
       .update(sessoesUsuario)
       .set({ encerradaEm: new Date() })

@@ -115,6 +115,8 @@ export const TIPOS_NOTIFICACAO = {
   atendimentoEmRevisao: 'atendimento_em_revisao',
   /** A Gestão encerrou o Atendimento sem conclusão. Texto neutro, sem dinheiro. */
   atendimentoEncerradoSemConclusao: 'atendimento_encerrado_sem_conclusao',
+  /** Cofre dos certificados reiniciou, ou ficou sem cópia recente. Só para a Gestão. */
+  cofreFiscal: 'cofre_fiscal',
 } as const
 
 export type TipoNotificacao =
@@ -124,6 +126,7 @@ export const RECURSOS_NOTIFICACAO = [
   'atendimento',
   'convite',
   'oportunidade',
+  'cofre',
 ] as const
 export type RecursoNotificacao = (typeof RECURSOS_NOTIFICACAO)[number]
 
@@ -173,6 +176,7 @@ export const ICONE_NOTIFICACAO: Record<string, string> = {
   [TIPOS_NOTIFICACAO.atendimentoEmRevisao]: '🔎',
   [TIPOS_NOTIFICACAO.atendimentoEncerradoSemConclusao]: '📁',
   [TIPOS_NOTIFICACAO.atendimentoCriadoDaOportunidade]: '📋',
+  [TIPOS_NOTIFICACAO.cofreFiscal]: '🔐',
 }
 
 export function iconeDaNotificacao(tipo: string) {

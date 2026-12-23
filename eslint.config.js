@@ -7,7 +7,8 @@ import unusedImports from 'eslint-plugin-unused-imports'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', '.next']),
+  // Cópias de segurança locais do módulo fiscal, fora do git: não são código em uso.
+  globalIgnores(['dist', '.next', 'engineering/**/.backups-local/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

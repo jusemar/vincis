@@ -31,6 +31,7 @@ const navLinks = [
 ];
 
 type NavigationNextProps = {
+  mostrarEmissor?: boolean;
   /**
    * Itens do menu vindos do CMS, lidos no servidor pelo layout raiz. Desktop e
    * mobile usam a mesma lista. Vazio mantém só os links fixos.
@@ -38,7 +39,7 @@ type NavigationNextProps = {
   menuCms?: ItemMenuPublico[];
 };
 
-export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
+export default function NavigationNext({ menuCms = [], mostrarEmissor = false }: NavigationNextProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { modalAberto, abrir, fechar, alternarPara } = useControleModais();
@@ -55,6 +56,10 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
    * observa a query, e não apenas o caminho: dependendo só do `pathname`, ir de
    * `/profissionais` para `/profissionais?entrar=1` não dispararia nada.
    */
+  const links = mostrarEmissor
+    ? [...navLinks, { name: "Emitir nota fiscal", href: "/emitir-nota-fiscal", type: "route" }]
+    : navLinks;
+
   const pedidoDeEntrar = searchParams.get("entrar") === "1";
 
   useEffect(() => {
@@ -115,7 +120,7 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
 
             {/* Desktop Navigation */}
             <div className="hidden lg:flex items-center gap-1">
-              {navLinks.map((link, index) => {
+              {links.map((link, index) => {
                 const active = isLinkActive(link);
                 return (
                   <motion.div
@@ -127,6 +132,7 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
                     {link.type === "route" ? (
                       <Link
                         href={link.href}
+                        prefetch={link.href === "/emitir-nota-fiscal" ? false : undefined}
                         className="relative px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group"
                       >
                         {link.name}
@@ -236,7 +242,7 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
               exit={{ scale: 0.95 }}
             >
               <div className="flex flex-col gap-1">
-                {navLinks.map((link, index) => (
+                {links.map((link, index) => (
                   <motion.div
                     key={link.name}
                     initial={{ opacity: 0, x: -20 }}
@@ -246,6 +252,7 @@ export default function NavigationNext({ menuCms = [] }: NavigationNextProps) {
                     {link.type === "route" ? (
                       <Link
                         href={link.href}
+                        prefetch={link.href === "/emitir-nota-fiscal" ? false : undefined}
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-base font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                       >

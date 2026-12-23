@@ -6,6 +6,7 @@ import NavigationNext from './NavigationNext'
 import type { GrupoMenuPublico } from '@/features/cms/nucleo/lib/arvore-navegacao'
 
 type AppChromeProps = {
+  mostrarEmissor?: boolean
   rodapeHome?: React.ReactNode
   rodape: React.ReactNode
   children: React.ReactNode
@@ -15,6 +16,7 @@ type AppChromeProps = {
 
 export function AppChrome({
   children,
+  mostrarEmissor = false,
   rodape,
   rodapeHome,
   navegacaoCabecalho = [],
@@ -50,11 +52,11 @@ export function AppChrome({
       */}
       {!estaNaAreaAdministrativa && (
         <Suspense fallback={null}>
-          <NavigationNext menuCms={navegacaoCabecalho.flatMap((grupo) => grupo.itens)} />
+          <NavigationNext mostrarEmissor={mostrarEmissor} menuCms={navegacaoCabecalho.flatMap((grupo) => grupo.itens)} />
         </Suspense>
       )}
       <main className="min-h-dvh bg-background">{children}</main>
-      {!estaNaAreaAdministrativa && ((ehPaginaDeArtigo || pathname === '/' || pathname === '/para-contadores') && rodapeHome ? rodapeHome : rodape)}
+      {!estaNaAreaAdministrativa && ((ehPaginaDeArtigo || pathname === '/' || pathname === '/emitir-nota-fiscal' || pathname === '/para-contadores') && rodapeHome ? rodapeHome : rodape)}
     </>
   )
 }

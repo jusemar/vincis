@@ -226,6 +226,18 @@ export const ACOES_AUDITORIA = {
   verificacaoCelularSolicitada: 'verificacao_celular_solicitada',
   verificacaoCelularCodigoIncorreto: 'verificacao_celular_codigo_incorreto',
   celularVerificadoPorSms: 'celular_verificado_por_sms',
+  // Emissor de NFS-e: quem pode agir por cada empresa. Os atos fiscais ficam no banco fiscal.
+  empresaFiscalAberta: 'empresa_fiscal_aberta',
+  empresaFiscalComprovada: 'empresa_fiscal_comprovada',
+  empresaFiscalConflito: 'empresa_fiscal_cnpj_em_conflito',
+  acessoFiscalConvidado: 'acesso_fiscal_convidado',
+  acessoFiscalAceito: 'acesso_fiscal_aceito',
+  acessoFiscalRecusado: 'acesso_fiscal_recusado',
+  acessoFiscalAlterado: 'acesso_fiscal_alterado',
+  acessoFiscalRevogado: 'acesso_fiscal_revogado',
+  // Cofre dos certificados: abertura e cópias. Sem empresa, porque o cofre é um só.
+  cofreFiscalAberto: 'cofre_fiscal_metade_entregue',
+  cofreFiscalCopiado: 'cofre_fiscal_copiado',
 } as const
 
 export type AcaoAuditoria =
