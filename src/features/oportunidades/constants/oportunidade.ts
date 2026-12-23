@@ -48,7 +48,9 @@ export type CategoriaOportunidade = CategoriaPublica
  * Quem cada categoria alcança — **pelo cadastro**, nunca por palavras da
  * apresentação ou das especialidades do prestador.
  *
- * - Contabilidade: contador e especialista fiscal (tipos internos declarados).
+ * - Contabilidade: contador e especialista fiscal (tipos internos declarados),
+ *   mais o Assistente Contábil — que responde dentro do que pode executar e
+ *   aparece para o Cliente identificado como assistente.
  * - Jurídico: só quem declarou advocacia (habilitação regulamentada).
  * - Assistente Contábil: o colaborador que optou pela vitrine pública. O
  *   colaborador interno de escritório não entra em pedido público nenhum.
@@ -70,7 +72,7 @@ export const CATEGORIA_OPORTUNIDADE: Record<
     rotulo: 'Contabilidade',
     descricao: 'Abertura de empresa, impostos, folha e obrigações contábeis.',
     tiposProfissionais: ['contabilidade', 'especialista_fiscal'],
-    alcancaAssistenteContabil: false,
+    alcancaAssistenteContabil: true,
     especialidades: CATALOGO_ESPECIALIDADES.contabilidade,
   },
   advocacia: {

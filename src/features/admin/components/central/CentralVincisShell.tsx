@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  BellRing,
   BadgeDollarSign,
   BookOpenText,
   CalendarClock,
@@ -43,6 +44,7 @@ const ICONE_DO_MODULO: Record<string, LucideIcon> = {
   central: LayoutDashboard,
   usuarios: Users,
   comunicados: Megaphone,
+  notificacoes: BellRing,
   consultorias: CalendarClock,
   planos: ClipboardList,
   repasses: HandCoins,

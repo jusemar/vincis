@@ -3,7 +3,6 @@ import { promisify } from 'node:util'
 
 const executar = promisify(execFile)
 
-const CONTAINER = 'vincis-testes-permissoes'
 const IMAGEM = 'postgres:16-alpine'
 const SENHA = 'vincis'
 const BANCO = 'vincis_testes'
@@ -20,6 +19,9 @@ const BANCO = 'vincis_testes'
  */
 const PORTA = Number(process.env.PORTA_POSTGRES_TESTES ?? 5434)
 
+// Outra porta, outro container: duas metades da suíte podem rodar lado a lado.
+const CONTAINER = `vincis-testes-permissoes${PORTA === 5434 ? '' : `-${PORTA}`}`
+
 export const URL_BANCO_TESTES = `postgresql://postgres:${SENHA}@127.0.0.1:${PORTA}/${BANCO}`
 
 async function docker(...args: string[]) {
@@ -35,7 +37,9 @@ async function esperarPronto() {
   let ultimoErro: unknown = null
   while (Date.now() < limite) {
     try {
-      await docker('exec', CONTAINER, 'pg_isready', '-U', 'postgres', '-d', BANCO)
+      // Por TCP: durante a inicialização a imagem sobe um servidor provisório,
+      // só no socket, que responderia "pronto" e cairia em seguida.
+      await docker('exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', BANCO)
       return
     } catch (erro) {
       ultimoErro = erro

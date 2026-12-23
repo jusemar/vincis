@@ -87,6 +87,17 @@ export const RECURSOS_ADMIN: readonly RecursoAdmin[] = [
     naCentral: true,
   },
   {
+    // Avisos que saem da plataforma: a quem, por qual canal e se chegaram. Só
+    // leitura — nada é disparado nem reenviado por aqui.
+    id: 'notificacoes',
+    rota: '/admin/notificacoes',
+    rotulo: 'Central de Notificações',
+    rotuloNaCentral: 'Notificações',
+    exclusivoDoGestor: true,
+    noMenuPrincipal: false,
+    naCentral: true,
+  },
+  {
     id: 'consultorias',
     rota: '/admin/consultorias',
     rotulo: 'Consultorias',

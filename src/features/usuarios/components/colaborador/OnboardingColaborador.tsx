@@ -472,6 +472,15 @@ export function OnboardingColaborador({
                     regulamentada. Ao salvar, você já entra no painel.
                   </p>
                 )}
+                {!editando && (
+                  <p className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground">
+                    <b className="text-foreground">Novas oportunidades por e-mail:</b>{" "}
+                    se você optar por aparecer na vitrine pública, avisaremos
+                    quando um cliente publicar uma solicitação na área contábil.
+                    Você pode desativar quando quiser em Meu Perfil ou pelo
+                    próprio e-mail.
+                  </p>
+                )}
               </section>
             )}
 

@@ -84,6 +84,10 @@ export { atendimentoLeiturasRelations } from './tables/atendimento_leituras/rela
 
 export { notificacoes } from './tables/notificacoes/tabela'
 export { notificacoesRelations } from './tables/notificacoes/relacoes'
+export { notificacaoPreferencias } from './tables/notificacao_preferencias/tabela'
+export { notificacaoPreferenciasRelations } from './tables/notificacao_preferencias/relacoes'
+export { notificacaoEnvios } from './tables/notificacao_envios/tabela'
+export { notificacaoEnviosRelations } from './tables/notificacao_envios/relacoes'
 
 export { atendimentoEventos } from './tables/atendimento_eventos/tabela'
 export { atendimentoEventosRelations } from './tables/atendimento_eventos/relacoes'

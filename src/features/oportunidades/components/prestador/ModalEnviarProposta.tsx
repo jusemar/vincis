@@ -56,10 +56,13 @@ export function ModalEnviarProposta({
   onFechar,
   onEnviada,
   podeProporRecorrente = false,
+  assistenteContabil = false,
 }: {
   oportunidade: OportunidadeParaPrestadorDTO
   /** Contador Autônomo: escolhe entre serviço avulso e relação recorrente direta. */
   podeProporRecorrente?: boolean
+  /** O Assistente Contábil responde dentro do que pode executar sem CRC. */
+  assistenteContabil?: boolean
   aberto: boolean
   onFechar: () => void
   onEnviada: () => void
@@ -167,6 +170,12 @@ export function ModalEnviarProposta({
         </div>
 
         <form className="space-y-5" onSubmit={salvar}>
+          {assistenteContabil && oportunidade.categoria === 'contabilidade' ? (
+            <p className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground">
+              Sua proposta será identificada como de Assistente Contábil. Ofereça apenas serviços de apoio:
+              atividades privativas de contador exigem profissional com registro no CRC.
+            </p>
+          ) : null}
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3">
               <Label htmlFor="proposta-mensagem" className="text-xs">

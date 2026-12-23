@@ -481,3 +481,20 @@ it('no modo geral a lista de teste não tem efeito', async () => {
   Object.assign(claims, { sub: 'cliente', email: 'outra@gmail.com', email_verified: true })
   expect((await f.post()).cookies.has(sessao)).toBe(true)
 })
+
+it('quem veio do link de uma oportunidade volta para ela, com ou sem sucesso', async () => {
+  const id = randomUUID()
+  const inicio = await iniciar(pedido(base + '/api/auth/google/iniciar?oportunidade=' + id))
+  const p = new URL(inicio.headers.get('location')!).searchParams
+  hashes.push(hashSegredo(p.get('state')!))
+  claims = { nonce: p.get('nonce'), sub: 'profissional' }
+  desafio = p.get('code_challenge')!
+  const cookie = 'vincis_google=' + inicio.cookies.get('vincis_google')!.value
+  const res = await concluir(pedido(callback + '?state=' + p.get('state') + '&code=codigo-teste', cookie))
+  expect(new URL(res.headers.get('location')!).pathname).toBe('/oportunidade/' + id)
+
+  // Destino que não é um id de oportunidade nunca é aceito.
+  const falso = await iniciar(pedido(base + '/api/auth/google/iniciar?oportunidade=//evil.com'))
+  expect(falso.cookies.get('vincis_google')!.value).not.toContain('evil')
+  hashes.push(hashSegredo(new URL(falso.headers.get('location')!).searchParams.get('state')!))
+})

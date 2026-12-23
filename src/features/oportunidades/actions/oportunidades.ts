@@ -14,6 +14,8 @@ import {
 } from '@/features/auditoria/lib/registrar-evento'
 import { obterPrazoOportunidadeHoras } from '@/features/configuracoes/queries/obter-configuracao'
 import { resumirTexto } from '@/features/notificacoes/lib/emitir'
+import { processarEnviosSemFalhar } from '@/features/notificacoes/lib/processar-envios'
+import { executarAposResposta } from '@/features/usuarios/lib/apos-resposta'
 import type { AnexoEnviado } from '@/lib/anexos-privados'
 import { SEM_AUTORIZACAO_COM_DADOS } from '@/features/usuarios/constants/autorizacao'
 import { obterEstadoDaContaDaSessao } from '@/features/usuarios/lib/estado-da-conta-da-sessao'
@@ -29,6 +31,7 @@ import {
   difundirOportunidade,
   difundirOportunidadeDireta,
 } from '../lib/difundir-oportunidade'
+import { enfileirarAvisosDaOportunidade } from '../lib/envio-nova-oportunidade'
 import { obterVinculoComOportunidade } from '../lib/autorizacao'
 import { registrarVisualizacao } from '../lib/visualizacao'
 import { obterDestinatarioPrivado } from '../queries/obter-destinatario-privado'
@@ -304,6 +307,11 @@ export async function criarOportunidade(formData: FormData) {
         await difundirOportunidadeDireta(tx, resumoDaSolicitacao, destinatario.id)
       } else {
         await difundirOportunidade(tx, resumoDaSolicitacao, destinatarios)
+        // Só as públicas saem por e-mail; a privada já é de uma pessoa só.
+        await enfileirarAvisosDaOportunidade(tx, {
+          ...resumoDaSolicitacao,
+          clienteUsuarioId: sessao.id,
+        })
       }
 
       await registrarEventoAuditoria(
@@ -337,6 +345,9 @@ export async function criarOportunidade(formData: FormData) {
         : 'Nova oportunidade disponível para você',
       oportunidadeId,
     })
+
+    // Os e-mails começam agora, mas fora da resposta: o Cliente não espera.
+    if (!destinatario) await executarAposResposta(processarEnviosSemFalhar)
 
     revalidatePath('/cliente')
     revalidatePath('/admin')

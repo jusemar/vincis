@@ -3,6 +3,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Mail, Lock, ArrowRight, ArrowLeft } from 'lucide-react'
 import { CampoSenha } from '@/components/shared/CampoSenha'
 import { ModalResponsivo } from '@/components/shared/ModalResponsivo'
+import { oportunidadeDoCaminho } from '@/features/oportunidades/constants/rotas'
 import { useAuth } from '../hooks/useAuth'
 import { RecuperacaoSenha } from './RecuperacaoSenha'
 import { BotaoGoogle, useGoogleDisponivel } from './google/BotaoGoogle'
@@ -41,6 +42,7 @@ export function ModalEntrar({ aberto, onFechar, onAbrirCadastro }: ModalEntrarPr
   const emailRef = useRef<HTMLInputElement>(null)
   const senhaRef = useRef<HTMLInputElement>(null)
   const google = useGoogleDisponivel(aberto)
+  const oportunidade = oportunidadeDoCaminho(pathname)
   const motivoGoogle = searchParams.get('google')
 
   const [motivoLido, setMotivoLido] = useState<string | null>(null)
@@ -75,7 +77,9 @@ export function ModalEntrar({ aberto, onFechar, onAbrirCadastro }: ModalEntrarPr
       // arrastá-lo para `/cliente` interromperia justamente o que o trouxe até
       // aqui. A área dele fica a um clique, no menu do cabeçalho. Prestador e
       // Gestor seguem indo direto para os próprios painéis, como sempre.
-      if (destino === '/cliente' && !pathname.startsWith('/cliente')) {
+      // O link de uma oportunidade também continua onde está: a própria página
+      // dele percebe a sessão nova e leva o profissional até a solicitação.
+      if ((destino === '/cliente' && !pathname.startsWith('/cliente')) || (destino === '/admin' && oportunidade)) {
         // `replace` no próprio caminho tira o `?entrar=1` da barra de endereço
         // (senão um F5 reabriria o login para quem já entrou); o `refresh`
         // recarrega os componentes de servidor com a sessão nova.
@@ -208,7 +212,10 @@ export function ModalEntrar({ aberto, onFechar, onAbrirCadastro }: ModalEntrarPr
             </div>
           </div>
 
-          <BotaoGoogle disponivel={google === true} />
+          <BotaoGoogle
+            disponivel={google === true}
+            acao={`/api/auth/google/iniciar${oportunidade ? `?oportunidade=${oportunidade}` : ''}`}
+          />
         </form>
       ) : (
         <RecuperacaoSenha onVoltarAoLogin={() => setView('login')} />

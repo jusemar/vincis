@@ -113,6 +113,8 @@ export { anexosDasOportunidades }
 export async function listarOportunidadesDoPrestador(
   prestadorId: string,
   limite = LIMITE_OPORTUNIDADES_CARREGADAS,
+  /** A que um link pediu: vem primeiro, e por isso nunca fica fora do limite. */
+  destacadaId: string | null = null,
 ): Promise<OportunidadeParaPrestadorDTO[]> {
   const perfil = await perfilDoPrestador(prestadorId)
   if (!prestadorHabilitado(perfil)) return []
@@ -216,7 +218,10 @@ export async function listarOportunidadesDoPrestador(
         ),
       ),
     )
-    .orderBy(desc(oportunidades.createdAt))
+    .orderBy(
+      ...(destacadaId ? [desc(eq(oportunidades.id, destacadaId))] : []),
+      desc(oportunidades.createdAt),
+    )
     .limit(limite)
 
   const anexos = await anexosDasOportunidades(linhas.map(({ id }) => id))

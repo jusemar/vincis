@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { obterMeuPerfilProfissional } from "@/features/usuarios/actions/salvar-perfil-profissional";
 import { obterMeuPerfilColaborador } from "@/features/usuarios/actions/salvar-perfil-colaborador";
 import { OnboardingColaborador } from "@/features/usuarios/components/colaborador/OnboardingColaborador";
+import { PreferenciasDeAvisos } from "@/features/notificacoes/components/PreferenciasDeAvisos";
 import { AcessoConta } from "@/features/usuarios/components/google/AcessoConta";
 import { ProfessionalProfileContent } from "./ProfessionalProfileContent";
 import { CartaoSituacaoVitrine } from "@/features/perfis/components/CartaoSituacaoVitrine";
@@ -95,6 +96,7 @@ export default function ProfilePage({
             emailProfissional: colaborador.emailProfissional,
           }}
         />
+        <PreferenciasDeAvisos />
         <AcessoConta />
       </div>
     );
@@ -117,6 +119,7 @@ export default function ProfilePage({
         whatsapp={usuario?.whatsapp}
         semEmailDaConta={Boolean(usuario) && !usuario?.email}
       />
+      <PreferenciasDeAvisos />
       <AcessoConta />
     </div>
   );

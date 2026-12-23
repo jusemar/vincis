@@ -23,9 +23,12 @@ import { obterSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 import { prestadorHabilitado } from '@/features/usuarios/lib/prestador'
 import { tipoPrestadorDoPerfil } from '@/features/usuarios/lib/tipos-pessoa'
 import { ehPrivada, type CategoriaOportunidade } from '../constants/oportunidade'
+import { executarAposResposta } from '@/features/usuarios/lib/apos-resposta'
+import { processarEnviosSemFalhar } from '@/features/notificacoes/lib/processar-envios'
+import { lerIdDaOportunidade } from '../constants/rotas'
 import { obterVinculoComOportunidade } from '../lib/autorizacao'
 import { ehFluxoDireto } from '../lib/fluxo-direto'
-import { categoriasCompativeisDoPrestador } from '../lib/compatibilidade'
+import { categoriasCompativeisDoPrestador, ehAssistenteContabil } from '../lib/compatibilidade'
 import {
   contarOportunidadesDisponiveis,
   listarOportunidadesDoPrestador,
@@ -52,23 +55,30 @@ import {
  * A vitrine também não materializa vencimento — `condicaoOportunidadeAtiva` já
  * exclui a vencida mesmo antes de o agendador passar por ela.
  */
-export async function carregarOportunidadesDisponiveis() {
+export async function carregarOportunidadesDisponiveis(destacada?: unknown) {
   const sessao = await obterSessaoServidor()
   if (!sessao) return SEM_AUTORIZACAO_COM_DADOS
   if (!tipoPrestadorDoPerfil(sessao.perfilTipo)) return SEM_AUTORIZACAO_COM_DADOS
 
   const [lista, disponiveis, [perfil]] = await Promise.all([
-    listarOportunidadesDoPrestador(sessao.id),
+    listarOportunidadesDoPrestador(sessao.id, undefined, lerIdDaOportunidade(destacada)),
     contarOportunidadesDisponiveis(sessao.id),
     db
       .select({
+        tipoPrestador: perfisProfissionais.tipoPrestador,
         tipoProfissional: perfisProfissionais.tipoProfissional,
+        statusAnalise: perfisProfissionais.statusAnalise,
+        areasAtuacao: perfisProfissionais.areasAtuacao,
+        especialidades: perfisProfissionais.especialidades,
+        vitrinePublica: perfisProfissionais.vitrinePublica,
         modeloContratacao: perfisProfissionais.modeloContratacao,
       })
       .from(perfisProfissionais)
       .where(eq(perfisProfissionais.usuarioId, sessao.id))
       .limit(1),
   ])
+  // De passagem: recupera e-mails de aviso que tenham ficado na fila.
+  await executarAposResposta(processarEnviosSemFalhar)
 
   return {
     sucesso: true as const,
@@ -78,6 +88,7 @@ export async function carregarOportunidadesDisponiveis() {
       disponiveis,
       // Só para mostrar a escolha no formulário; o envio confere de novo.
       podeProporRecorrente: podeProporRecorrente(perfil?.tipoProfissional, perfil?.modeloContratacao),
+      assistenteContabil: ehAssistenteContabil(perfil),
     },
   }
 }

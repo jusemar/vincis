@@ -62,6 +62,8 @@ export const CAMINHOS_NAO_RASTREAVEIS = [
   '/gestao',
   '/confirmar-email',
   '/redefinir-senha',
+  '/cancelar-avisos',
+  '/oportunidade/',
   '/api/',
   '/p/',
   // Prévia privada de artigos (exige sessão; a página também é noindex).

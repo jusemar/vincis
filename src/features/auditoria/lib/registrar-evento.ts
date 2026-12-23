@@ -28,6 +28,8 @@ export const ACOES_AUDITORIA = {
   ajusteAnalisado: 'ajuste_analisado',
   atendimentoReaberto: 'atendimento_reaberto',
   oportunidadeCriada: 'oportunidade_criada',
+  /** Aviso externo ligado ou desligado, pelo perfil ou pelo link do e-mail. */
+  preferenciaNotificacaoAlterada: 'preferencia_notificacao_alterada',
   propostaOportunidadeEnviada: 'proposta_oportunidade_enviada',
   propostaOportunidadeAceita: 'proposta_oportunidade_aceita',
   contrapropostaCriada: 'contraproposta_oportunidade_criada',

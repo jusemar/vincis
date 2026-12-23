@@ -4,6 +4,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { sessoesUsuario, usuarios } from '@/db/schema'
 import { ROTA_ADMIN, rotaExigeGestor } from '@/features/admin/constants/recursos'
+import { lerIdDaOportunidade, rotaDaOportunidade } from '@/features/oportunidades/constants/rotas'
 import { COOKIE_SESSAO } from '@/features/usuarios/constants/sessao'
 import { ehGestorPlataforma } from '@/features/usuarios/lib/gestor-plataforma'
 import { resolverAcessoUsuario } from '@/features/usuarios/queries/obter-destino-apos-login'
@@ -32,6 +33,12 @@ export async function proxy(request: NextRequest) {
   const acessoGestao = pathname === LEGADO_GESTAO || pathname.startsWith(`${LEGADO_GESTAO}/`)
 
   if (acessoGestao) destinoPublico.searchParams.set('entrar', '1')
+
+  // Link direto de uma oportunidade sem sessão: a página dela pede o login e
+  // devolve a pessoa à solicitação, em vez de esquecer o destino.
+  const oportunidade =
+    pathname === ROTA_ADMIN ? lerIdDaOportunidade(request.nextUrl.searchParams.get('oportunidade')) : null
+  if (oportunidade) destinoPublico.pathname = rotaDaOportunidade(oportunidade)
 
   if (!token) return NextResponse.redirect(destinoPublico)
 

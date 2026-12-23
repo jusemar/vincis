@@ -1,0 +1,1 @@
+ALTER TABLE "notificacao_envios" ADD COLUMN "destino" varchar(255);

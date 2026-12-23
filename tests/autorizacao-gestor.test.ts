@@ -79,6 +79,8 @@ describe('registro de recursos administrativos', () => {
       '/admin/manual',
       '/admin/usuarios',
       '/admin/comunicados',
+      // Central de Notificações: os envios de toda a plataforma.
+      '/admin/notificacoes',
       '/admin/consultorias',
       // A fila de Atendimentos parados: acompanhar e encerrar é da Vincis.
       '/admin/atendimentos-parados',
@@ -135,6 +137,7 @@ describe('registro de recursos administrativos', () => {
       ['Visão geral', '/admin/central'],
       ['Usuários', '/admin/usuarios'],
       ['Comunicados', '/admin/comunicados'],
+      ['Notificações', '/admin/notificacoes'],
       ['Consultorias', '/admin/consultorias'],
       ['Atendimentos parados', '/admin/atendimentos-parados'],
       ['Planos', '/admin/planos'],

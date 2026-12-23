@@ -107,9 +107,8 @@ const DEFINICOES: Record<
     statusAnalise: 'ativo',
     areasAtuacao: ['Fotografia de produto'],
   },
-  // Assistente Contábil: colaborador com vitrine pública. Recebe só a
-  // categoria própria; a palavra "contábil" na atuação não o leva a
-  // Contabilidade.
+  // Assistente Contábil: colaborador com vitrine pública. Recebe a categoria
+  // própria e os pedidos públicos de Contabilidade.
   assistente: {
     perfil: 'colaborador',
     prestador: 'colaborador',
@@ -494,7 +493,7 @@ describe('dados da solicitação', () => {
 })
 
 describe('quem recebe a oportunidade', () => {
-  it('avisa os profissionais da categoria; colaborador interno e assistente ficam fora', async () => {
+  it('avisa os profissionais da categoria; o assistente da vitrine entra e o colaborador interno fica fora', async () => {
     const id = await solicitarComo('clienteA')
 
     const avisadas = await db
@@ -515,7 +514,8 @@ describe('quem recebe a oportunidade', () => {
     // Colaborador interno: fora da distribuição pública, mesmo com "fiscal"
     // escrito na atuação. Palavras não mudam a categoria de ninguém.
     expect(avisados).not.toContain(contas.colabFiscal.id)
-    expect(avisados).not.toContain(contas.assistente.id)
+    // Assistente Contábil da vitrine: recebe os pedidos públicos da área.
+    expect(avisados).toContain(contas.assistente.id)
     expect(avisados).not.toContain(contas.advogado.id)
     expect(avisados).not.toContain(contas.colabMarketing.id)
     // Quem ainda não foi habilitado não recebe trabalho pela plataforma.
@@ -1024,13 +1024,13 @@ describe('categoria Assistente Contábil', () => {
     expect((await listarComo('colabFiscal'))?.lista.map((item) => item.id)).not.toContain(id)
   })
 
-  it('o pedido de Contabilidade não vai ao assistente (sem desvio entre categorias)', async () => {
+  it('o pedido público de Contabilidade chega ao assistente, que vê e responde', async () => {
     const id = await solicitarComo('clienteA')
-    expect(await avisadosDe(id)).not.toContain(contas.assistente.id)
-    expect((await listarComo('assistente'))?.lista.map((item) => item.id)).not.toContain(id)
+    expect(await avisadosDe(id)).toContain(contas.assistente.id)
+    expect((await listarComo('assistente'))?.lista.map((item) => item.id)).toContain(id)
 
     entrarComo(contas.assistente.token)
-    expect((await enviarProposta({ ...PROPOSTA, oportunidadeId: id })).sucesso).toBe(false)
+    expect((await enviarProposta({ ...PROPOSTA, oportunidadeId: id })).sucesso).toBe(true)
   })
 
   it('especialidades: só as do catálogo do Assistente Contábil', async () => {

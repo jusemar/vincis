@@ -659,6 +659,27 @@
       "when": 1797979778790,
       "tag": "0093_emissor_cofre_copias",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798053294232,
+      "tag": "0094_notificacoes_por_canal",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798055504674,
+      "tag": "0095_entrega_e_cota_dos_envios",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798058510557,
+      "tag": "0096_destino_dos_envios",
+      "breakpoints": true
     }
   ]
 }

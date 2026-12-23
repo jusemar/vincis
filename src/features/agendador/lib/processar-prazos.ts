@@ -1,5 +1,6 @@
 import { processarInatividadeDosAtendimentos } from '@/features/atendimentos/lib/atendimentos-parados'
 import { expirarConvitesVencidos } from '@/features/atendimentos/lib/convites'
+import { processarEnviosPendentes } from '@/features/notificacoes/lib/processar-envios'
 import { processarAvisosDePrazo } from '@/features/notificacoes/lib/avisos-de-prazo'
 import { processarOportunidadesVencidas } from '@/features/oportunidades/lib/processar-vencidas'
 import { reconciliarCobrancasPix } from '@/features/pagamentos/lib/webhook-efi'
@@ -29,6 +30,8 @@ export type ResumoDoAgendador = {
   cobrancasPixConferidas: number
   /** Mensalidades de planos mensais disponibilizadas e meses pagos iniciados. */
   mensalidades: { criadas: number; iniciadas: number }
+  /** E-mails de aviso recuperados da fila. */
+  emailsDeAviso: number
   /** Rotinas que falharam, pelo nome. A causa vai para o log do servidor. */
   falhas: string[]
 }
@@ -191,6 +194,19 @@ export async function processarPrazos(agora = new Date()): Promise<ResumoDoAgend
   )
   if (!cofre.emDia) falhas.push('copias-do-cofre')
 
+  /**
+   * Os e-mails de aviso que ficaram para trás.
+   *
+   * O envio normal acontece logo após a publicação; aqui entra só o que falhou
+   * ou esperou a cota do dia seguinte. Por último, porque é o único que espera
+   * um provedor em sequência.
+   */
+  const emails = await isolar(
+    { nome: 'emails-de-aviso', executar: () => processarEnviosPendentes({ prazoMs: 20_000 }) },
+    { enviados: 0, cancelados: 0, falhas: 0 },
+    falhas,
+  )
+
   return {
     duracaoMs: Date.now() - inicio,
     oportunidadesExpiradas: oportunidades.expiradas,
@@ -205,6 +221,7 @@ export async function processarPrazos(agora = new Date()): Promise<ResumoDoAgend
     },
     cobrancasPixConferidas: cobrancasPix.consultadas,
     mensalidades: { criadas: mensalidades.criadas, iniciadas: mensalidades.iniciadas },
+    emailsDeAviso: emails.enviados,
     falhas,
   }
 }

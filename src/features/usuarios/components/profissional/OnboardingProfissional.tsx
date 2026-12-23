@@ -663,6 +663,12 @@ export function OnboardingProfissional({
                     {cep ? "Endereço informado" : "Endereço pendente"}
                   </p>
                 </div>
+                <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground">
+                  <b className="text-foreground">Novas oportunidades por e-mail:</b>{" "}
+                  após a aprovação, avisaremos quando um cliente publicar uma
+                  solicitação na sua área. Você pode desativar quando quiser em
+                  Meu Perfil ou pelo próprio e-mail.
+                </p>
               </section>
             )}
             {mensagem && (

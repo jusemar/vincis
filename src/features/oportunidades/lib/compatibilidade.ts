@@ -1,4 +1,4 @@
-import { and, eq, inArray, type SQL } from 'drizzle-orm'
+import { and, eq, inArray, or, type SQL } from 'drizzle-orm'
 import { perfisProfissionais, usuarios } from '@/db/schema'
 import { condicaoContaVerificada } from '@/features/usuarios/lib/condicao-verificacao'
 import { condicaoPrestadorHabilitado } from '@/features/usuarios/lib/prestador'
@@ -60,9 +60,10 @@ export function ehAssistenteContabil(perfil: PerfilParaCompatibilidade | null | 
  *
  * Profissional casa pelos tipos internos que a categoria agrupa (contador e
  * especialista fiscal → Contabilidade; advogado → Jurídico). O Assistente
- * Contábil casa pela categoria própria. Palavras da apresentação, das áreas ou
- * das especialidades **não** mudam a categoria de ninguém: um colaborador que
- * escreveu "fiscal" na atuação continua fora de Contabilidade.
+ * Contábil casa pela área contábil inteira: a categoria própria e
+ * Contabilidade. Palavras da apresentação, das áreas ou das especialidades
+ * **não** mudam a categoria de ninguém: um colaborador interno que escreveu
+ * "fiscal" na atuação continua fora de Contabilidade.
  */
 export function categoriasCompativeisDoPrestador(
   perfil: PerfilParaCompatibilidade | null | undefined,
@@ -72,24 +73,29 @@ export function categoriasCompativeisDoPrestador(
 
   return CATEGORIAS_OPORTUNIDADE.filter((categoria) => {
     const definicao = CATEGORIA_OPORTUNIDADE[categoria]
-    if (definicao.alcancaAssistenteContabil) return assistente
-    return Boolean(
-      perfil.tipoProfissional &&
-        (definicao.tiposProfissionais as string[]).includes(perfil.tipoProfissional),
+    return (
+      (definicao.alcancaAssistenteContabil && assistente) ||
+      Boolean(
+        perfil.tipoProfissional &&
+          (definicao.tiposProfissionais as string[]).includes(perfil.tipoProfissional),
+      )
     )
   })
 }
 
 /**
- * As categorias em que um prestador recebe **solicitação privada**: as mesmas
- * do cadastro (`categoriasCompativeisDoPrestador`). Mantida como porta nomeada
- * porque criar, listar, abrir e responder o pedido privado a usam — uma regra
- * só para as quatro.
+ * As categorias em que um prestador recebe **solicitação privada**: as do
+ * cadastro. O Assistente Contábil fica só com a própria — quem escolhe um
+ * assistente pelo perfil pede apoio, e não o serviço de um contador; as
+ * oportunidades públicas de Contabilidade é que chegam aos dois.
  */
 export function categoriasParaSolicitacaoPrivada(
   perfil: PerfilParaCompatibilidade | null | undefined,
 ): CategoriaOportunidade[] {
-  return categoriasCompativeisDoPrestador(perfil)
+  const categorias = categoriasCompativeisDoPrestador(perfil)
+  return ehAssistenteContabil(perfil)
+    ? categorias.filter((categoria) => categoria === 'assistente_contabil')
+    : categorias
 }
 
 /**
@@ -123,13 +129,18 @@ export function condicaoPrestadorCompativel(
   categoria: CategoriaOportunidade,
 ): SQL {
   const definicao = CATEGORIA_OPORTUNIDADE[categoria]
-  const alcance = definicao.alcancaAssistenteContabil
-    ? and(
-        eq(perfisProfissionais.tipoPrestador, 'colaborador'),
-        eq(perfisProfissionais.tipoProfissional, 'colaborador'),
-        eq(perfisProfissionais.vitrinePublica, true),
-      )
-    : inArray(perfisProfissionais.tipoProfissional, definicao.tiposProfissionais)
+  const alcance = or(
+    definicao.tiposProfissionais.length
+      ? inArray(perfisProfissionais.tipoProfissional, definicao.tiposProfissionais)
+      : undefined,
+    definicao.alcancaAssistenteContabil
+      ? and(
+          eq(perfisProfissionais.tipoPrestador, 'colaborador'),
+          eq(perfisProfissionais.tipoProfissional, 'colaborador'),
+          eq(perfisProfissionais.vitrinePublica, true),
+        )
+      : undefined,
+  )
 
   return and(
     eq(usuarios.status, 'ativo'),

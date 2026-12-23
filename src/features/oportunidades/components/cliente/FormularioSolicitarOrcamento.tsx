@@ -402,7 +402,12 @@ export function FormularioSolicitarOrcamento({
             </>
           ) : (
             <>
-              Sua solicitação será exibida aos profissionais compatíveis. As
+              Sua solicitação será exibida aos profissionais compatíveis, que
+              também podem ser avisados por e-mail{' '}
+              {categoria === 'advocacia'
+                ? 'apenas com a categoria e a especialidade'
+                : 'com seu primeiro nome e um trecho da descrição'}
+              . Não inclua documentos ou contatos no texto. As
               propostas recebidas ficarão disponíveis somente no seu painel
               Vincis.
             </>

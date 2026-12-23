@@ -535,7 +535,8 @@ describe('notificações da solicitação direta', () => {
       .from(notificacoes)
       .where(eq(notificacoes.tipo, TIPOS_NOTIFICACAO.oportunidadeDisponivel))
     expect(avisos.map((aviso) => aviso.destinatarioId).sort()).toEqual(
-      [contas.contador.id, contas.contadorRival.id].sort(),
+      // O Assistente Contábil da vitrine também recebe os pedidos contábeis.
+      [contas.contador.id, contas.contadorRival.id, contas.assistente.id].sort(),
     )
   })
 })
@@ -846,15 +847,15 @@ describe('Assistente Contábil no pedido privado', () => {
     expect((await paraContador(['Simples Nacional'])).sucesso).toBe(true)
   })
 
-  it('a solicitação pública de Contabilidade não chega ao assistente', async () => {
+  it('a solicitação pública de Contabilidade também chega ao assistente', async () => {
     entrarComo(contas.cliente.token)
     const resultado = await criarOportunidade(formulario(CONTABIL))
     expect(resultado.sucesso).toBe(true)
     const id = (resultado as { dados: { oportunidadeId: string } }).dados.oportunidadeId
 
-    expect(await obterVinculoComOportunidade(id, contas.assistente.id)).toBeNull()
-    expect((await listarOportunidadesDoPrestador(contas.assistente.id)).map((o) => o.id)).not.toContain(id)
-    expect((await propor('assistente', id)).sucesso).toBe(false)
+    expect(await obterVinculoComOportunidade(id, contas.assistente.id)).toBe('prestador')
+    expect((await listarOportunidadesDoPrestador(contas.assistente.id)).map((o) => o.id)).toContain(id)
+    expect((await propor('assistente', id)).sucesso).toBe(true)
   })
 })
 

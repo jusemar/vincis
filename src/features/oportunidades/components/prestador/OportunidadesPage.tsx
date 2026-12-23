@@ -67,6 +67,7 @@ export default function OportunidadesPage() {
 
   const [lista, setLista] = useState<OportunidadeParaPrestadorDTO[]>([])
   const [podeProporRecorrente, setPodeProporRecorrente] = useState(false)
+  const [assistenteContabil, setAssistenteContabil] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [selecionada, setSelecionada] =
     useState<OportunidadeParaPrestadorDTO | null>(null)
@@ -75,14 +76,15 @@ export default function OportunidadesPage() {
   const [confirmando, setConfirmando] = useState<string | null>(null)
 
   const buscar = useCallback(async () => {
-    const resultado = await carregarOportunidadesDisponiveis()
+    const resultado = await carregarOportunidadesDisponiveis(destacada)
     setLista(resultado.sucesso ? (resultado.dados?.lista ?? []) : [])
     setPodeProporRecorrente(resultado.sucesso ? Boolean(resultado.dados?.podeProporRecorrente) : false)
+    setAssistenteContabil(resultado.sucesso ? Boolean(resultado.dados?.assistenteContabil) : false)
     setCarregando(false)
     // O banner do Dashboard é renderizado no servidor: sem o refresh, ele só
     // voltaria ao estado da meta no próximo F5.
     router.refresh()
-  }, [router])
+  }, [router, destacada])
 
   useEffect(() => {
     startTransition(async () => {
@@ -165,6 +167,13 @@ export default function OportunidadesPage() {
           </p>
         </div>
       </motion.div>
+
+      {/* O link levou a uma que fechou: dizer isso, em vez de só não mostrá-la. */}
+      {!carregando && destacada && !lista.some((item) => item.id === destacada) ? (
+        <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          A oportunidade que você abriu não está mais disponível. Veja abaixo as que continuam abertas.
+        </p>
+      ) : null}
 
       {carregando ? (
         <div className="bg-card border rounded-xl p-6">
@@ -529,6 +538,7 @@ export default function OportunidadesPage() {
           key={selecionada.id}
           oportunidade={selecionada}
           podeProporRecorrente={podeProporRecorrente}
+          assistenteContabil={assistenteContabil}
           aberto
           onFechar={() => setSelecionada(null)}
           onEnviada={() => {

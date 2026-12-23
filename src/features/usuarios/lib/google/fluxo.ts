@@ -10,6 +10,7 @@ import {
   type ConfiguracaoGoogle,
 } from '@/integracoes/google/configuracao'
 import { COOKIE_SESSAO } from '../../constants/sessao'
+import { lerIdDaOportunidade, rotaDaOportunidade } from '@/features/oportunidades/constants/rotas'
 import { lerTipoConta } from '../../schemas/google'
 import { mesmaOrigem, respostaAuth } from '../auth-http'
 import { criarTransacaoOauth, finalizarTransacaoOauth } from '../identidades/transacoes-oauth'
@@ -50,7 +51,9 @@ async function sessaoAtual(req: NextRequest) {
 // O botão faz uma navegação de página inteira: quem abre em um navegador volta
 // para a tela com um aviso, em vez de ver JSON. Só um motivo fixo vai na URL.
 type Aviso = 'falha' | 'limite' | 'acesso' | 'confirmar'
-const entrada = (aviso: Aviso) => '/?entrar=1&google=' + aviso
+// Quem veio do link de uma oportunidade volta para ele, com ou sem sucesso.
+const entrada = (aviso: Aviso, oportunidade: string | null = null) =>
+  (oportunidade ? rotaDaOportunidade(oportunidade) : '/') + '?entrar=1&google=' + aviso
 const avisarNaConta = (conta: string, aviso: 'falha' | 'limite' | 'acesso' | 'em_uso') =>
   conta + (conta.includes('?') ? '&' : '?') + 'google=' + aviso
 function recusarNavegacao(req: NextRequest, c: ConfiguracaoGoogle, status: number, caminho: string) {
@@ -62,9 +65,10 @@ export async function iniciarGoogle(req: NextRequest) {
   const c = configuracaoGoogle()
   if (!c) return recusar()
   if (!local(req, c)) return recusar(403)
+  const oportunidade = lerIdDaOportunidade(req.nextUrl.searchParams.get('oportunidade'))
   try {
     if (!(await permitirGoogle(ipGoogle(req.headers), 'inicio')))
-      return recusarNavegacao(req, c, 429, entrada('limite'))
+      return recusarNavegacao(req, c, 429, entrada('limite', oportunidade))
     if (await sessaoAtual(req)) return recusarNavegacao(req, c, 409, '/')
     const { autorizacaoGoogle } = await import('@/integracoes/google/oidc')
     const prova = await criarTransacaoOauth(login)
@@ -72,10 +76,10 @@ export async function iniciarGoogle(req: NextRequest) {
     // O tipo escolhido no cadastro acompanha a prova no mesmo cookie HttpOnly:
     // não passa pelo Google nem altera a transação.
     const tipo = lerTipoConta(req.nextUrl.searchParams.get('tipo'))
-    const valor = tipo ? `${prova.navegador}.${tipo}` : prova.navegador
+    const valor = [prova.navegador, tipo ?? '', oportunidade ?? ''].join('.').replace(/\.+$/, '')
     return temporario(NextResponse.redirect(url, { status: 303, headers: privado }), c, valor)
   } catch {
-    return recusarNavegacao(req, c, 503, entrada('falha'))
+    return recusarNavegacao(req, c, 503, entrada('falha', oportunidade))
   }
 }
 
@@ -106,7 +110,7 @@ export async function iniciarVinculoGoogle(req: NextRequest) {
 function lerProva(req: NextRequest, c: ConfiguracaoGoogle) {
   const params = req.nextUrl.searchParams
   const estado = params.get('state')
-  const [navegador, tipo] = req.cookies.get(nomeCookie(c))?.value.split('.') ?? []
+  const [navegador, tipo, oportunidade] = req.cookies.get(nomeCookie(c))?.value.split('.') ?? []
   if (
     !estado ||
     !navegador ||
@@ -114,7 +118,7 @@ function lerProva(req: NextRequest, c: ConfiguracaoGoogle) {
     ![estado, navegador].every((s) => /^[a-f0-9]{64}$/.test(s))
   )
     return null
-  return { estado, navegador, tipo: lerTipoConta(tipo) }
+  return { estado, navegador, tipo: lerTipoConta(tipo), oportunidade: lerIdDaOportunidade(oportunidade) }
 }
 
 // A navegação externa pode omitir a sessão Strict. Somente o POST do próprio
@@ -150,9 +154,10 @@ export async function concluirGoogle(req: NextRequest) {
   const codigo = params.get('code')
   const ip = ipGoogle(req.headers)
   // Para onde uma falha volta. Muda quando o pedido saiu de "Minha conta".
-  let aoFalhar = entrada('falha')
+  const { oportunidade } = prova
+  let aoFalhar = entrada('falha', oportunidade)
   try {
-    if (!(await permitirGoogle(ip, 'retorno'))) return recusarNavegacao(req, c, 429, entrada('limite'))
+    if (!(await permitirGoogle(ip, 'retorno'))) return recusarNavegacao(req, c, 429, entrada('limite', oportunidade))
     const sessao = await sessaoAtual(req)
     const respostaInvalida =
       params.has('error') ||
@@ -194,10 +199,10 @@ export async function concluirGoogle(req: NextRequest) {
     const { identificarGoogle } = await import('@/integracoes/google/oidc')
     const identidade = await identificarGoogle(c, prova, codigo)
     if (configuracaoGoogle()?.chave !== c.chave) return voltar(c)
-    if (!identidadeAutorizada(c, identidade)) return voltar(c, entrada('acesso'))
+    if (!identidadeAutorizada(c, identidade)) return voltar(c, entrada('acesso', oportunidade))
     const resultado = await acessarPorGoogle(identidade, ip)
-    if (!resultado) return voltar(c, entrada('acesso'))
-    if (resultado.tipo === 'confirmar') return voltar(c, entrada('confirmar'))
+    if (!resultado) return voltar(c, entrada('acesso', oportunidade))
+    if (resultado.tipo === 'confirmar') return voltar(c, entrada('confirmar', oportunidade))
     if (resultado.tipo === 'nova') {
       const { email } = identidade
       if (!email) return voltar(c, entrada('falha'))
@@ -206,7 +211,10 @@ export async function concluirGoogle(req: NextRequest) {
       res.cookies.set(nomeCookiePendencia(c), segredo, opcoesCookiePendencia(c))
       return res
     }
-    const res = voltar(c, resultado.destino)
+    const res = voltar(
+      c,
+      oportunidade && resultado.destino === '/admin' ? rotaDaOportunidade(oportunidade) : resultado.destino,
+    )
     res.cookies.set(COOKIE_SESSAO, resultado.sessao.token, opcoesCookieSessao(c, resultado.sessao.expiraEm))
     return res
   } catch {

@@ -1,5 +1,6 @@
 'use client'
 
+import { ROTULO_ASSISTENTE_CONTABIL } from '@/features/usuarios/constants/prestador'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -101,11 +102,18 @@ export function PropostaRecebida({
   return (
     <li className="space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <CartaoPrestadorPublico
-          perfil={proposta.perfilPublico}
-          cidade={proposta.prestadorCidade}
-          estado={proposta.prestadorEstado}
-        />
+        <div className="min-w-0 space-y-2">
+          <CartaoPrestadorPublico
+            perfil={proposta.perfilPublico}
+            cidade={proposta.prestadorCidade}
+            estado={proposta.prestadorEstado}
+          />
+          {/* Contadores e assistentes disputam o mesmo pedido contábil: o
+              Cliente precisa saber de quem é cada proposta antes de aceitar. */}
+          {proposta.prestadorTipoProfissional === 'colaborador' ? (
+            <Pilula rotulo={ROTULO_ASSISTENTE_CONTABIL} tom="neutro" />
+          ) : null}
+        </div>
 
         {aceita ? (
           <Pilula
