@@ -1,3 +1,4 @@
+import { emissorNoMenuDaConta } from '@/features/emissor-fiscal/lib/publicacao'
 import type { AcessoUsuario } from '../queries/obter-destino-apos-login'
 import type { DadosUsuarioAutenticado } from '../types'
 
@@ -52,5 +53,7 @@ export function montarUsuarioAutenticado(
     elegivelCentralFiscal: acesso.elegivelCentralFiscal,
     /** Contador parceiro Vincis? Decide o item "Meus clientes Vincis". */
     contadorParceiroVincis: acesso.contadorParceiroVincis,
+    /** Emissor de NFS-e liberado para esta conta? Decide o item do cabeçalho. */
+    emissorFiscalLiberado: emissorNoMenuDaConta(conta.email),
   }
 }

@@ -168,6 +168,8 @@ describe('as duas portas descrevem toda conta do mesmo jeito', () => {
         // isso precisa chegar pelas duas portas desde o primeiro carregamento.
         'elegivelCentralFiscal',
         'email',
+        // Emissor de NFS-e liberado para a conta — decide o item do cabeçalho.
+        'emissorFiscalLiberado',
         'id',
         'nome',
         'perfilTipo',

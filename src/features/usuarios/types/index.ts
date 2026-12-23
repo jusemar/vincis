@@ -65,6 +65,12 @@ export type DadosUsuarioAutenticado = {
    * rota confere no servidor.
    */
   contadorParceiroVincis: boolean
+  /**
+   * O emissor de NFS-e já está liberado para esta conta — decide o item
+   * "Emitir nota fiscal" no cabeçalho antes da abertura ao público. Nunca
+   * autoriza nada: o emissor confere a conta a cada pedido.
+   */
+  emissorFiscalLiberado: boolean
 }
 
 export type ResultadoLogin = ResultadoPadrao & {

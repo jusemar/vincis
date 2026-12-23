@@ -56,7 +56,7 @@ export default function NavigationNext({ menuCms = [], mostrarEmissor = false }:
    * observa a query, e não apenas o caminho: dependendo só do `pathname`, ir de
    * `/profissionais` para `/profissionais?entrar=1` não dispararia nada.
    */
-  const links = mostrarEmissor
+  const links = mostrarEmissor || usuario?.emissorFiscalLiberado
     ? [...navLinks, { name: "Emitir nota fiscal", href: "/emitir-nota-fiscal", type: "route" }]
     : navLinks;
 

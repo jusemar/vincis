@@ -22,6 +22,10 @@ export function contaLiberada(email: string | null | undefined): boolean {
   return Boolean(email) && convidados.includes(email!.toLowerCase())
 }
 
+/** Item do menu para a conta convidada, antes da abertura. Decide o que aparece; cada pedido confere de novo. */
+export const emissorNoMenuDaConta = (email: string | null | undefined): boolean =>
+  configuracaoPonte() !== null && contaLiberada(email)
+
 /**
  * Acesso de outras pessoas à empresa (contador, funcionário, equipe). Pronto no
  * servidor e desligado na primeira versão, que é só de autoatendimento.

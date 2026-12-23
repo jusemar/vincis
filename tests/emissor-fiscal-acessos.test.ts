@@ -10,6 +10,7 @@ import { ACOES_FISCAIS, MATRIZ_FISCAL, PAPEIS_FISCAIS } from '@/features/emissor
 import { abrirEmpresaFiscal, registrarResumoFiscal } from '@/features/emissor-fiscal/lib/empresa-fiscal'
 import { encaminharAoEmissor } from '@/features/emissor-fiscal/lib/encaminhar'
 import { acoesDoAcesso } from '@/features/emissor-fiscal/lib/permissoes-fiscais'
+import { validarSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 import { contaLiberada, emissorAnunciado, emissorInstalado } from '@/features/emissor-fiscal/lib/publicacao'
 import { listarConvitesFiscais, listarEmpresasFiscais, listarHistoricoDeAcessos, listarMarcas, listarPessoasComAcesso, resolverAcessoFiscal } from '@/features/emissor-fiscal/queries/acessos'
 import { COOKIE_SESSAO } from '@/features/usuarios/constants/sessao'
@@ -263,6 +264,9 @@ describe('primeira versão: autoatendimento com abertura controlada', () => {
       expect(emissorInstalado()).toBe(true)
       expect(emissorAnunciado()).toBe(false)
       expect(contaLiberada(null)).toBe(false)
+      // O item do menu acompanha a conta: aparece só para quem foi convidado.
+      expect((await validarSessaoServidor(c.dona.token)).usuario?.emissorFiscalLiberado).toBe(true)
+      expect((await validarSessaoServidor(c.estranha.token)).usuario?.emissorFiscalLiberado).toBe(false)
       expect(await abrirComo(c.dona)).toContain('/portal/')
       expect(await abrirComo(c.estranha)).toContain('acesso=indisponivel')
       const minha = (await listarEmpresasFiscais(c.estranha.id))[0].empresaId
