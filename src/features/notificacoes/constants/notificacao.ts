@@ -75,6 +75,8 @@ export const TIPOS_NOTIFICACAO = {
   pagamentoAprovado: 'pagamento_oportunidade_aprovado',
   /** Pix confirmado pela Efí de um serviço avulso do catálogo. */
   servicoPago: 'servico_pago',
+  /** Serviço gratuito solicitado: contratação sem cobrança nenhuma. */
+  servicoGratuitoSolicitado: 'servico_gratuito_solicitado',
   atendimentoCriadoDaOportunidade: 'atendimento_criado_da_oportunidade',
   /**
    * Consultoria Agendada — a terceira porta de entrada do Atendimento.
@@ -172,6 +174,7 @@ export const ICONE_NOTIFICACAO: Record<string, string> = {
   [TIPOS_NOTIFICACAO.propostaAceita]: '🤝',
   [TIPOS_NOTIFICACAO.pagamentoAprovado]: '💳',
   [TIPOS_NOTIFICACAO.servicoPago]: '💳',
+  [TIPOS_NOTIFICACAO.servicoGratuitoSolicitado]: '🤝',
   [TIPOS_NOTIFICACAO.atendimentoSemMovimentacao]: '⏳',
   [TIPOS_NOTIFICACAO.atendimentoEmRevisao]: '🔎',
   [TIPOS_NOTIFICACAO.atendimentoEncerradoSemConclusao]: '📁',

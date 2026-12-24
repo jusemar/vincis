@@ -28,6 +28,16 @@ export function converterValorParaCentavos(valor: string): number {
   return Number.isFinite(numero) ? Math.round(numero * 100) : 0
 }
 
+/**
+ * "0", "0,00" ou "R$ 0,00": zero digitado de propósito.
+ *
+ * Existe porque `converterValorParaCentavos` também devolve 0 para texto vazio
+ * ou inválido, e campo em branco nunca pode virar serviço gratuito.
+ */
+export function valorZeroExplicito(valor: string): boolean {
+  return /^(r\$)?\s*0+([.,]0+)?$/i.test(valor.trim())
+}
+
 const valorOpcional = z.string().trim().optional().default('')
 
 export const ServicoSchema = z
@@ -59,14 +69,18 @@ export const ServicoSchema = z
     ordem: z.coerce.number().int().min(0).max(999).default(0),
   })
   .superRefine((dados, ctx) => {
-    // `sob_orcamento` não tem valor por definição; os demais modelos exigem um
-    // número real — zero aqui seria um preço inventado.
+    // `sob_orcamento` não tem valor por definição. No preço fixo, zero digitado
+    // é serviço gratuito; nos demais modelos, zero seria um preço inventado.
     if (dados.modeloPreco === 'sob_orcamento') return
+    if (dados.modeloPreco === 'fixo' && valorZeroExplicito(dados.valor)) return
     if (converterValorParaCentavos(dados.valor) <= 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['valor'],
-        message: 'Informe um valor maior que zero para este modelo de preço.',
+        message:
+          dados.modeloPreco === 'fixo'
+            ? 'Informe o valor do serviço.'
+            : 'Informe um valor maior que zero para este modelo de preço.',
       })
     }
   })

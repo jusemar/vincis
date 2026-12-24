@@ -78,7 +78,13 @@ export const INTERVALO_MINIMO_CONSULTA_EFI_MS = 5_000
 /** De quanto em quanto tempo a tela de pagamento pergunta pela situação. */
 export const INTERVALO_POLLING_COBRANCA_MS = 4_000
 
-/** Uma `gerando` parada há mais que isto é retomada (o PUT é idempotente). */
+/**
+ * Emissão sem resposta só é retomada se ainda restar ao menos isto da validade:
+ * a cobrança pode ter nascido na Efí na primeira tentativa.
+ */
+export const FOLGA_RETOMADA_SEGUNDOS = 10 * 60
+
+/** Uma `gerando` parada há mais que isto é retomada, com o mesmo txid. */
 export const GERACAO_TRAVADA_APOS_MS = 30_000
 
 /** A Efí não respondeu (rede, tempo esgotado, 5xx). Transitório. */

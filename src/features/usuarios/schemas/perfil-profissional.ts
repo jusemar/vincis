@@ -7,20 +7,32 @@ export const CATEGORIAS_PROFISSIONAIS = [
   "advocacia",
 ] as const;
 /**
- * Resumo do perfil (o parágrafo do topo do perfil público).
+ * Descrição para buscadores (coluna `apresentacao`).
  *
- * Opcional: o perfil público pode ficar sem resumo, e o cabeçalho então não
- * reserva espaço para ele. Preenchido, mantém os limites de sempre (30 a 150
- * caracteres). Uma regra só para o cadastro profissional, o do colaborador e a
- * edição da vitrine — o campo é o mesmo nos três.
+ * Opcional e fora do conteúdo visual do perfil: alimenta os metadados e a
+ * pesquisa interna. Preenchida, tem de 30 a 150 caracteres.
+ *
+ * `gravada` é o texto que já está no banco. Ele passa intacto, mesmo acima do
+ * limite atual: a regra só vale para edição efetiva, senão um texto antigo
+ * impediria salvar qualquer outro campo do perfil.
  */
-export const apresentacaoDoPerfil = z
-  .string()
-  .trim()
-  .max(LIMITES_TEXTO_PERFIL.apresentacao, MENSAGENS_LIMITE_PERFIL.apresentacao)
-  .refine((texto) => texto === "" || texto.length >= 30, {
-    message: "A apresentação deve ter pelo menos 30 caracteres (ou ficar em branco).",
-  });
+export function descricaoParaBuscadores(gravada?: string | null) {
+  return z
+    .string()
+    .trim()
+    .superRefine((texto, contexto) => {
+      if (texto === "" || texto === gravada?.trim()) return;
+      if (texto.length > LIMITES_TEXTO_PERFIL.apresentacao)
+        contexto.addIssue({ code: "custom", message: MENSAGENS_LIMITE_PERFIL.apresentacao });
+      else if (texto.length < 30)
+        contexto.addIssue({
+          code: "custom",
+          message: "A descrição para buscadores deve ter pelo menos 30 caracteres (ou ficar em branco).",
+        });
+    });
+}
+
+export const apresentacaoDoPerfil = descricaoParaBuscadores();
 
 export const REGIMES_TRIBUTARIOS = [
   "mei",
@@ -119,8 +131,13 @@ function refinarPerfil(
       });
 }
 
-export const PerfilProfissionalSchema =
-  camposPerfilProfissional.superRefine(refinarPerfil);
+/** Cadastro completo. `descricaoGravada`: ver `descricaoParaBuscadores`. */
+export function esquemaPerfilProfissional(descricaoGravada?: string | null) {
+  return camposPerfilProfissional
+    .extend({ apresentacao: descricaoParaBuscadores(descricaoGravada) })
+    .superRefine(refinarPerfil);
+}
+export const PerfilProfissionalSchema = esquemaPerfilProfissional();
 
 /**
  * Campos que a interface bloqueia depois que o cadastro é aprovado.
@@ -150,20 +167,24 @@ export const CAMPOS_BLOQUEADOS_APOS_APROVACAO = [
  *
  * Para quem ainda não foi aprovado, a validação de endereço segue estrita.
  */
-export const PerfilProfissionalAprovadoSchema = camposPerfilProfissional
-  .extend({
-    // Mesmos tipos do schema estrito, sem as restrições de formato: assim o
-    // formulário continua tipado igual e só a exigência cai.
-    cep: z.string(),
-    logradouro: z.string(),
-    numero: z.string(),
-    complemento: z.string(),
-    bairro: z.string(),
-    cidade: z.string(),
-    estado: z.string(),
-    tempoExperiencia: z.coerce.number(),
-  })
-  // As demais regras cruzadas continuam valendo — só o endereço é relaxado.
-  .superRefine(refinarPerfil);
+export function esquemaPerfilProfissionalAprovado(descricaoGravada?: string | null) {
+  return camposPerfilProfissional
+    .extend({
+      apresentacao: descricaoParaBuscadores(descricaoGravada),
+      // Mesmos tipos do schema estrito, sem as restrições de formato: assim o
+      // formulário continua tipado igual e só a exigência cai.
+      cep: z.string(),
+      logradouro: z.string(),
+      numero: z.string(),
+      complemento: z.string(),
+      bairro: z.string(),
+      cidade: z.string(),
+      estado: z.string(),
+      tempoExperiencia: z.coerce.number(),
+    })
+    // As demais regras cruzadas continuam valendo — só o endereço é relaxado.
+    .superRefine(refinarPerfil);
+}
+export const PerfilProfissionalAprovadoSchema = esquemaPerfilProfissionalAprovado();
 
 export type PerfilProfissionalDTO = z.input<typeof PerfilProfissionalSchema>;

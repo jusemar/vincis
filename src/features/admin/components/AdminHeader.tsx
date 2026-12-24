@@ -30,55 +30,7 @@ function obterIniciais(nome: string): string {
   return `${partes[0][0]}${partes.length > 1 ? partes.at(-1)?.[0] ?? '' : ''}`.toUpperCase();
 }
 
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  time: string;
-  type: 'ticket' | 'payment' | 'appointment' | 'review';
-  read: boolean;
-}
-
-/**
- * Notificações de demonstração.
- *
- * Mantidas de propósito nesta fase: elas ficam lado a lado com as reais no
- * mesmo dropdown, para comparação visual. Removê-las depois é apagar esta
- * constante e o `MOCKS` de `linhasDoSino` — nada mais.
- */
-const mockNotifications: Notification[] = [
-  { id: 1, title: 'Novo ticket', message: 'João Silva enviou uma mensagem', time: '2 min', type: 'ticket', read: false },
-  { id: 2, title: 'Pagamento confirmado', message: 'Maria Santos efetuou o pagamento', time: '1h', type: 'payment', read: false },
-  { id: 3, title: 'Agendamento', message: 'Reunião amanhã às 10h', time: '3h', type: 'appointment', read: true },
-  { id: 4, title: 'Nova avaliação', message: 'Você recebeu 5 estrelas!', time: '1 dia', type: 'review', read: true },
-];
-
-/**
- * Uma linha do sino, venha ela de onde vier.
- *
- * Mock e real desembocam nesta mesma forma, e por isso o dropdown desenha os
- * dois com exatamente o mesmo bloco de JSX — nenhuma variação visual entre
- * origens, que é justamente o ponto da comparação nesta fase.
- */
-type LinhaDoSino = {
-  chave: string;
-  icone: string;
-  titulo: string;
-  mensagem: string;
-  tempo: string;
-  lida: boolean;
-  /** Ausente nos mocks: eles não navegam para lugar nenhum. */
-  real?: NotificacaoDTO;
-};
-
-const ICONE_MOCK: Record<Notification['type'], string> = {
-  ticket: '💬',
-  payment: '💰',
-  appointment: '📅',
-  review: '⭐',
-};
-
-/** "2 min", "3h", "1 dia" — mesma escala curta que os mocks já usavam. */
+/** "2 min", "3h", "1 dia" — escala curta. */
 function tempoRelativo(iso: string, agora = Date.now()) {
   const minutos = Math.max(0, Math.round((agora - new Date(iso).getTime()) / 60000));
   if (minutos < 1) return 'agora';
@@ -87,34 +39,6 @@ function tempoRelativo(iso: string, agora = Date.now()) {
   if (horas < 24) return `${horas}h`;
   const dias = Math.round(horas / 24);
   return `${dias} ${dias === 1 ? 'dia' : 'dias'}`;
-}
-
-/**
- * Monta a fila do sino: as reais na frente, as mockadas atrás.
- *
- * A ordem é deliberada — o que a plataforma realmente registrou vem primeiro, e
- * a demonstração fica logo abaixo para efeito de comparação.
- */
-function linhasDoSino(reais: NotificacaoDTO[]): LinhaDoSino[] {
-  return [
-    ...reais.map((real) => ({
-      chave: `real-${real.id}`,
-      icone: iconeDaNotificacao(real.tipo),
-      titulo: real.titulo,
-      mensagem: real.resumo,
-      tempo: tempoRelativo(real.criadoEm),
-      lida: real.lida,
-      real,
-    })),
-    ...mockNotifications.map((mock) => ({
-      chave: `mock-${mock.id}`,
-      icone: ICONE_MOCK[mock.type],
-      titulo: mock.title,
-      mensagem: mock.message,
-      tempo: mock.time,
-      lida: mock.read,
-    })),
-  ];
 }
 
 export default function AdminHeader({
@@ -162,15 +86,8 @@ export default function AdminHeader({
     });
   });
 
-  const linhas = linhasDoSino(notificacoesReais);
-  // O número do sino é o das notificações **reais** não lidas somado ao dos
-  // mocks que continuam na tela. Enquanto as duas origens convivem, o contador
-  // precisa bater com o que a pessoa vê ao abrir — do contrário pareceria bug.
-  const unreadCount =
-    naoLidasReais + mockNotifications.filter(n => !n.read).length;
-
   /**
-   * Clique numa notificação real.
+   * Clique numa notificação.
    *
    * Marca como lida e navega para o contexto que a originou: o Atendimento na
    * aba certa, ou a negociação daquele convite. O destino é só uma rota — a
@@ -230,9 +147,9 @@ export default function AdminHeader({
             whileTap={{ scale: 0.95 }}
           >
             <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
+            {naoLidasReais > 0 && (
               <span className="absolute -top-1 -right-1 h-5 min-w-[20px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold px-1">
-                {unreadCount}
+                {naoLidasReais}
               </span>
             )}
           </motion.button>
@@ -249,9 +166,6 @@ export default function AdminHeader({
                 >
                   <div className="flex shrink-0 items-center justify-between gap-2 border-b p-4">
                     <h3 className="font-semibold">Notificações</h3>
-                    {/* Já existia visualmente um rodapé de ação; o que faltava
-                        era ele fazer alguma coisa. "Marcar todas" atua só nas
-                        reais — mock não tem estado para gravar. */}
                     {naoLidasReais > 0 && (
                       <button
                         onClick={() => void lerTodas()}
@@ -262,25 +176,26 @@ export default function AdminHeader({
                     )}
                   </div>
                   <div className="rolagem-contida min-h-0 flex-1 overflow-y-auto">
-                    {linhas.map((linha) => (
+                    {notificacoesReais.length === 0 && (
+                      <p className="p-6 text-center text-sm text-muted-foreground">Nenhuma notificação</p>
+                    )}
+                    {notificacoesReais.map((notificacao) => (
                       <motion.div
-                        key={linha.chave}
-                        onClick={() =>
-                          linha.real ? void abrirNotificacao(linha.real) : undefined
-                        }
+                        key={notificacao.id}
+                        onClick={() => void abrirNotificacao(notificacao)}
                         className={`p-4 border-b hover:bg-accent/50 cursor-pointer transition-colors ${
-                          !linha.lida ? 'bg-primary/5' : ''
+                          !notificacao.lida ? 'bg-primary/5' : ''
                         }`}
                         whileHover={{ x: 4 }}
                       >
                         <div className="flex items-start gap-3">
-                          <span className="text-xl">{linha.icone}</span>
+                          <span className="text-xl">{iconeDaNotificacao(notificacao.tipo)}</span>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{linha.titulo}</p>
-                            <p className="text-xs text-muted-foreground truncate">{linha.mensagem}</p>
-                            <p className="text-xs text-muted-foreground mt-1">{linha.tempo}</p>
+                            <p className="text-sm font-medium">{notificacao.titulo}</p>
+                            <p className="text-xs text-muted-foreground truncate">{notificacao.resumo}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{tempoRelativo(notificacao.criadoEm)}</p>
                           </div>
-                          {!linha.lida && (
+                          {!notificacao.lida && (
                             <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0" />
                           )}
                         </div>

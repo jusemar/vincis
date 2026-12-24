@@ -24,6 +24,7 @@ import {
   Superficie,
   TituloDeBloco,
 } from '../ui/primitivos'
+import { servicoGratuito } from '@/features/servicos/lib/formatar-preco'
 
 /**
  * Abertura da Área do Cliente.
@@ -42,6 +43,7 @@ function valorDaContratacao(modeloPreco: string, valorCentavos: number | null) {
   if (modeloPreco === 'sob_orcamento' || valorCentavos === null) {
     return 'Sob orçamento'
   }
+  if (servicoGratuito({ modeloPreco, valorCentavos })) return 'Gratuito'
   const valor = (valorCentavos / 100).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',

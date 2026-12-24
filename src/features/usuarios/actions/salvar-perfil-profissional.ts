@@ -13,8 +13,8 @@ import {
 import { ehPessoaProfissional } from "../lib/prestador";
 import { obterSessaoServidor } from "../lib/sessao-servidor";
 import {
-  PerfilProfissionalAprovadoSchema,
-  PerfilProfissionalSchema,
+  esquemaPerfilProfissional,
+  esquemaPerfilProfissionalAprovado,
   type PerfilProfissionalDTO,
 } from "../schemas/perfil-profissional";
 
@@ -47,8 +47,8 @@ export async function salvarPerfilProfissional(
   // Os valores enviados nesses campos são descartados logo abaixo.
   const schema =
     anterior?.statusAnalise === "aprovado"
-      ? PerfilProfissionalAprovadoSchema
-      : PerfilProfissionalSchema;
+      ? esquemaPerfilProfissionalAprovado(anterior.apresentacao)
+      : esquemaPerfilProfissional(anterior?.apresentacao);
   const validacao = schema.safeParse(dados);
   if (!validacao.success)
     return {

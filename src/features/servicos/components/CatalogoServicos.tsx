@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -58,12 +59,20 @@ const ROTULO_CATEGORIA: Record<string, string> = {
  * Button das demais abas, sem estilo novo.
  */
 export function CatalogoServicos() {
+  const router = useRouter()
   const [servicos, setServicos] = useState<ServicoLista[]>([])
+  const [permiteGratuito, setPermiteGratuito] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [modalAberto, setModalAberto] = useState(false)
   const [emEdicao, setEmEdicao] = useState<ServicoEditavel | null>(null)
   const [versao, setVersao] = useState(0)
   const [processando, iniciarTransicao] = useTransition()
+
+  /** Relê a lista e o que o painel calcula a partir dela (qualidade do perfil). */
+  function recarregar() {
+    setVersao((atual) => atual + 1)
+    router.refresh()
+  }
 
   const atingiuLimite = servicos.length >= LIMITE_SERVICOS_CATALOGO
 
@@ -75,6 +84,7 @@ export function CatalogoServicos() {
       if (!ativo) return
       if (resultado.sucesso && resultado.dados) {
         setServicos(resultado.dados as ServicoLista[])
+        setPermiteGratuito(resultado.permiteGratuito)
       }
       setCarregando(false)
     })()
@@ -94,7 +104,7 @@ export function CatalogoServicos() {
         return
       }
       toast.success(resultado.mensagem)
-      setVersao((atual) => atual + 1)
+      recarregar()
     })
   }
 
@@ -107,7 +117,7 @@ export function CatalogoServicos() {
       }
       // Serviço já contratado é arquivado, não apagado: a mensagem explica.
       toast.success(resultado.mensagem)
-      setVersao((atual) => atual + 1)
+      recarregar()
     })
   }
 
@@ -258,6 +268,7 @@ export function CatalogoServicos() {
         key={emEdicao?.id ?? 'novo'}
         aberto={modalAberto}
         servico={emEdicao}
+        permiteGratuito={permiteGratuito}
         onFechar={() => {
           setModalAberto(false)
           setEmEdicao(null)
@@ -265,7 +276,7 @@ export function CatalogoServicos() {
         onSalvo={() => {
           setModalAberto(false)
           setEmEdicao(null)
-          setVersao((atual) => atual + 1)
+          recarregar()
         }}
       />
     </div>

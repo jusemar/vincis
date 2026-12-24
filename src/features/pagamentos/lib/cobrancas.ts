@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { cobrancasPix } from '@/db/schema'
+import type { TransacaoDb } from '@/features/atendimentos/lib/executor'
 import {
   ACOES_AUDITORIA,
   registrarEventoAuditoria,
@@ -21,6 +22,7 @@ import {
   type PixRecebido,
 } from '@/integracoes/efi/pix'
 import {
+  FOLGA_RETOMADA_SEGUNDOS,
   GERACAO_TRAVADA_APOS_MS,
   INTERVALO_MINIMO_CONSULTA_EFI_MS,
   MENSAGEM_PIX_INDISPONIVEL,
@@ -65,7 +67,27 @@ export type PedidoDeCobranca = {
   descricao: string
   contexto: Record<string, unknown>
   expiracaoSegundos: number
+  /**
+   * O que este pedido pagaria já existe? Perguntado **depois** de a vaga de
+   * cobrança viva ser ocupada, na mesma transação: quem perguntou antes pode
+   * ter sido ultrapassado por um pagamento confirmado no meio do caminho.
+   */
+  jaAtendido?: (tx: TransacaoDb) => Promise<boolean>
+  /**
+   * Ainda há lugar para este pedido? Perguntado **antes** de ocupar a vaga de
+   * cobrança, na mesma transação e conexão: quem disputa o mesmo lugar trava a
+   * linha aqui, e a trava é solta antes de falar com a Efí.
+   */
+  haLugar?: (tx: TransacaoDb) => Promise<boolean>
+  /**
+   * A emissão anterior ficou sem resposta da Efí? Retoma a mesma linha (e o
+   * mesmo txid) em vez de abrir outra: a primeira pode ter sido criada lá.
+   */
+  retomarSemResposta?: boolean
 }
+
+class PedidoJaAtendido extends Error {}
+class PedidoSemLugar extends Error {}
 
 const CODIGO_UNICIDADE_POSTGRES = '23505'
 
@@ -114,6 +136,9 @@ async function buscarViva(pedido: Pick<PedidoDeCobranca, 'finalidade' | 'referen
   return linha ?? null
 }
 
+/** Não se sabe se a Efí chegou a criar a cobrança. */
+const FALHA_SEM_RESPOSTA = 'efi_indisponivel'
+
 /**
  * Por que a emissão falhou — gravado em `cobrancas_pix.erro` e traduzido numa
  * mensagem pública precisa. O detalhe técnico fica só no log do servidor.
@@ -131,7 +156,7 @@ function classificarFalha(erro: unknown) {
   if (erro instanceof ErroEfi && !erro.transitorio) {
     return { codigo: 'efi_recusou', mensagem: MENSAGEM_PIX_RECUSADO }
   }
-  return { codigo: 'efi_indisponivel', mensagem: MENSAGEM_PIX_INDISPONIVEL }
+  return { codigo: FALHA_SEM_RESPOSTA, mensagem: MENSAGEM_PIX_INDISPONIVEL }
 }
 
 /** Erro técnico vira mensagem pública; o detalhe fica só no log do servidor. */
@@ -154,8 +179,8 @@ function registrarFalhaDaEfi(contexto: string, erro: unknown) {
 /**
  * Chama a Efí para uma linha em `gerando` e grava o QR Code.
  *
- * O `PUT /v2/cob/{txid}` é idempotente pelo txid: retomar uma geração travada
- * reencontra a mesma cobrança na Efí em vez de criar outra.
+ * O txid é o da linha: retomar uma geração travada reencontra a mesma cobrança
+ * na Efí (`criarCobrancaPixImediata` a consulta) em vez de criar outra.
  */
 async function emitirNaEfi(linha: LinhaCobranca): Promise<ResultadoCobranca> {
   try {
@@ -230,6 +255,82 @@ async function garantirQrCode(linha: LinhaCobranca): Promise<LinhaCobranca> {
 }
 
 /**
+ * Ocupa a vaga de cobrança viva deste pedido e só então confere se ele ainda
+ * faz sentido.
+ *
+ * A ordem é a proteção. Gravar em `cobrancas_pix_viva_unica` espera a
+ * confirmação em andamento da cobrança anterior, se houver; a pergunta feita em
+ * seguida já enxerga o que ela produziu. Perguntar antes deixaria uma janela
+ * para nascer a segunda cobrança. Já atendido, a transação é desfeita e a Efí
+ * nem chega a ser chamada.
+ */
+async function reservarCobranca(pedido: PedidoDeCobranca): Promise<LinhaCobranca> {
+  const contexto = { ...pedido.contexto, expiracaoSegundos: pedido.expiracaoSegundos }
+  return db.transaction(async (tx) => {
+    if (pedido.haLugar && !(await pedido.haLugar(tx))) throw new PedidoSemLugar()
+    const linha = (await retomarSemResposta(tx, pedido, contexto)) ?? (await inserirCobranca(tx, pedido, contexto))
+    if (await pedido.jaAtendido?.(tx)) throw new PedidoJaAtendido()
+    return linha
+  })
+}
+
+async function inserirCobranca(tx: TransacaoDb, pedido: PedidoDeCobranca, contexto: Record<string, unknown>) {
+  const id = randomUUID()
+  const [nova] = await tx
+    .insert(cobrancasPix)
+    .values({
+      id,
+      txid: gerarTxid(id),
+      finalidade: pedido.finalidade,
+      referenciaId: pedido.referenciaId,
+      clienteUsuarioId: pedido.clienteUsuarioId,
+      prestadorId: pedido.prestadorId,
+      valorCentavos: pedido.valorCentavos,
+      descricao: pedido.descricao.slice(0, 140),
+      contexto,
+      status: 'gerando',
+    })
+    .returning()
+  return nova
+}
+
+/**
+ * Só a última tentativa, e só se foi falta de resposta com o mesmo valor. A
+ * validade na Efí conta da primeira emissão: perto do fim, é melhor uma nova.
+ */
+async function retomarSemResposta(tx: TransacaoDb, pedido: PedidoDeCobranca, contexto: Record<string, unknown>) {
+  if (!pedido.retomarSemResposta) return null
+  const [ultima] = await tx
+    .select({ id: cobrancasPix.id, status: cobrancasPix.status, erro: cobrancasPix.erro })
+    .from(cobrancasPix)
+    .where(
+      and(
+        eq(cobrancasPix.finalidade, pedido.finalidade),
+        eq(cobrancasPix.referenciaId, pedido.referenciaId),
+        eq(cobrancasPix.clienteUsuarioId, pedido.clienteUsuarioId),
+        eq(cobrancasPix.valorCentavos, pedido.valorCentavos),
+        sql`${cobrancasPix.createdAt} > now() - make_interval(secs => ${pedido.expiracaoSegundos - FOLGA_RETOMADA_SEGUNDOS})`,
+      ),
+    )
+    .orderBy(desc(cobrancasPix.createdAt))
+    .limit(1)
+  if (ultima?.status !== 'falhou' || ultima.erro !== FALHA_SEM_RESPOSTA) return null
+  const [retomada] = await tx
+    .update(cobrancasPix)
+    .set({
+      status: 'gerando',
+      erro: null,
+      prestadorId: pedido.prestadorId,
+      descricao: pedido.descricao.slice(0, 140),
+      contexto,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(cobrancasPix.id, ultima.id), eq(cobrancasPix.status, 'falhou')))
+    .returning()
+  return retomada ?? null
+}
+
+/**
  * Abre — ou reaproveita — a cobrança viva deste pedido.
  *
  * Duplo clique, F5 e duas abas caem no índice `cobrancas_pix_viva_unica` e
@@ -288,25 +389,16 @@ export async function abrirCobrancaPix(pedido: PedidoDeCobranca): Promise<Result
     }
   }
 
-  const id = randomUUID()
+  let reservada: LinhaCobranca
   try {
-    const [nova] = await db
-      .insert(cobrancasPix)
-      .values({
-        id,
-        txid: gerarTxid(id),
-        finalidade: pedido.finalidade,
-        referenciaId: pedido.referenciaId,
-        clienteUsuarioId: pedido.clienteUsuarioId,
-        prestadorId: pedido.prestadorId,
-        valorCentavos: pedido.valorCentavos,
-        descricao: pedido.descricao.slice(0, 140),
-        contexto: { ...pedido.contexto, expiracaoSegundos: pedido.expiracaoSegundos },
-        status: 'gerando',
-      })
-      .returning()
-    return emitirNaEfi(nova)
+    reservada = await reservarCobranca(pedido)
   } catch (erro) {
+    if (erro instanceof PedidoJaAtendido) {
+      return { situacao: 'ja_atendida', mensagem: 'Este pedido já foi pago.' }
+    }
+    if (erro instanceof PedidoSemLugar) {
+      return { situacao: 'sem_lugar', mensagem: 'Não há mais vaga para este pedido.' }
+    }
     if (!ehViolacaoDeUnicidade(erro)) throw erro
     // Outra requisição venceu a corrida: devolve a dela.
     const vencedora = await buscarViva(pedido)
@@ -315,6 +407,7 @@ export async function abrirCobrancaPix(pedido: PedidoDeCobranca): Promise<Result
     }
     return { situacao: 'gerando', mensagem: 'Gerando o Pix…' }
   }
+  return emitirNaEfi(reservada)
 }
 
 /**

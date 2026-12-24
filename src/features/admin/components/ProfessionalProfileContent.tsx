@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
-import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import {
@@ -12,11 +11,13 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   DollarSign,
+  ExternalLink,
   Package,
   GraduationCap,
   MapPin,
   Plus,
   Save,
+  Search,
   Star,
   X,
 } from "lucide-react";
@@ -24,6 +25,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CatalogoServicos } from "@/features/servicos/components/CatalogoServicos";
 import { GerenciadorAvatarProfissional } from "@/features/perfis/components/GerenciadorAvatarProfissional";
+import { AvisosCadastro } from "@/features/perfis/components/qualidade/AvisosCadastro";
+import { avisosDoCadastro } from "@/features/perfis/lib/avisos-cadastro";
+import { levarAoCampo, SELETOR_FOTO_PERFIL } from "@/features/perfis/lib/levar-ao-campo";
+import type { AtalhoPerfil, CriterioQualidade } from "@/features/perfis/types/qualidade-perfil";
+import type { MinhaSituacaoVitrine } from "@/features/profissionais/types/situacao-vitrine";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,17 +37,17 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PainelArmazenamentoAutonomo } from "@/features/franquia-armazenamento/components/PainelArmazenamentoAutonomo";
 import { PainelPerfilPro } from "@/features/perfil-pro/components/painel/PainelPerfilPro";
-import { Textarea } from "@/components/ui/textarea";
 import {
   obterMeuPerfilProfissional,
   salvarPerfilProfissional,
 } from "@/features/usuarios/actions/salvar-perfil-profissional";
 import {
-  PerfilProfissionalAprovadoSchema,
-  PerfilProfissionalSchema,
+  esquemaPerfilProfissional,
+  esquemaPerfilProfissionalAprovado,
   REGIMES_TRIBUTARIOS,
   type PerfilProfissionalDTO,
 } from "@/features/usuarios/schemas/perfil-profissional";
+import { CampoDescricaoBuscadores } from "@/features/usuarios/components/CampoDescricaoBuscadores";
 import { AdicionarEmailConta } from "@/features/usuarios/components/AdicionarEmailConta";
 import { VerificarCelularConta } from "@/features/usuarios/components/VerificarCelularConta";
 import { normalizarCelularBR } from "@/features/usuarios/lib/telefone";
@@ -165,12 +171,32 @@ const ABA_DO_CAMPO: Record<string, string> = {
   disponivelAtendimento: "valores",
 };
 
+/** Onde se resolve cada pendência que mora neste formulário. */
+const LUGAR_DA_MELHORIA: Partial<
+  Record<CriterioQualidade, { aba?: string; seletor: string }>
+> = {
+  foto: { seletor: SELETOR_FOTO_PERFIL },
+  formacao: { aba: "dados", seletor: '[name="formacao"]' },
+  registro: { aba: "dados", seletor: '[name="numeroRegistro"]' },
+  identificacao: { aba: "dados", seletor: '[name="cidade"]' },
+  especialidades: {
+    aba: "especialidades",
+    seletor: 'input[placeholder="Nova especialidade"]',
+  },
+  servicos: { aba: "servicos", seletor: '[role="tab"][data-state="active"]' },
+};
+
+const ABAS_DA_URL = ["especialidades", "valores", "servicos", "perfil-pro", "armazenamento"];
+
 export function ProfessionalProfileContent({
   perfil,
   nome,
   email,
   whatsapp,
   semEmailDaConta = false,
+  situacaoVitrine,
+  avisosNoCartao = false,
+  atalho,
 }: {
   perfil: Perfil;
   nome: string;
@@ -178,6 +204,11 @@ export function ProfessionalProfileContent({
   whatsapp: string | null | undefined;
   /** Conta criada só com celular: oferece adicionar um e-mail (com confirmação). */
   semEmailDaConta?: boolean;
+  /** Decide o botão "Ver perfil público" e os avisos cadastrais. */
+  situacaoVitrine?: MinhaSituacaoVitrine | null;
+  /** O cartão de qualidade já mostra o que tira o perfil da busca: aqui não repete. */
+  avisosNoCartao?: boolean;
+  atalho?: Ref<AtalhoPerfil>;
 }) {
   const [arquivo, setArquivo] = useState<File | null>(null);
   // Remonta o campo de arquivo depois de salvar (input file não é controlável).
@@ -185,15 +216,10 @@ export function ProfessionalProfileContent({
   // Permite chegar direto no catálogo vindo de Admin → Serviços.
   const router = useRouter();
   const parametros = useSearchParams();
-  const abaInicial =
-    parametros.get("aba") === "servicos"
-      ? "servicos"
-      : parametros.get("aba") === "perfil-pro"
-        ? "perfil-pro"
-        : parametros.get("aba") === "armazenamento"
-          ? "armazenamento"
-          : "dados";
-  const [abaAtiva, setAbaAtiva] = useState(abaInicial);
+  const abaPedida = parametros.get("aba") ?? "";
+  const [abaAtiva, setAbaAtiva] = useState(
+    ABAS_DA_URL.includes(abaPedida) ? abaPedida : "dados",
+  );
   const {
     register,
     control,
@@ -208,8 +234,8 @@ export function ProfessionalProfileContent({
     // inválido e o usuário não tem como corrigir.
     resolver: zodResolver(
       perfil.statusAnalise === "aprovado"
-        ? PerfilProfissionalAprovadoSchema
-        : PerfilProfissionalSchema,
+        ? esquemaPerfilProfissionalAprovado(perfil.apresentacao)
+        : esquemaPerfilProfissional(perfil.apresentacao),
     ),
     defaultValues: {
       tipoProfissional:
@@ -261,6 +287,31 @@ export function ProfessionalProfileContent({
   const autonomo =
     perfil.tipoProfissional === "contabilidade" &&
     perfil.modeloContratacao === "autonomo";
+
+  const avisos = situacaoVitrine && !avisosNoCartao
+    ? avisosDoCadastro(situacaoVitrine, perfil.statusAnalise)
+    : [];
+
+  function verificarCelular() {
+    setAbaAtiva("dados");
+    levarAoCampo('section[aria-labelledby="titulo-celular-conta"] button');
+  }
+
+  useImperativeHandle(atalho, () => ({
+    verificarCelular,
+    irPara(chave) {
+      const lugar = LUGAR_DA_MELHORIA[chave];
+      if (!lugar) return;
+      if (lugar.aba) setAbaAtiva(lugar.aba);
+      levarAoCampo(lugar.seletor, (editavel) => {
+        // Dado conferido na aprovação: a tela o bloqueia de propósito.
+        if (!editavel)
+          toast.info(
+            "Este dado foi conferido na aprovação do cadastro. Para alterá-lo, fale com o suporte.",
+          );
+      });
+    },
+  }));
 
   const erro = (campo: keyof typeof errors) =>
     errors[campo] ? (
@@ -316,8 +367,20 @@ export function ProfessionalProfileContent({
       className="mx-auto max-w-5xl space-y-5"
       onSubmit={handleSubmit(salvar, aoFalhar)}
     >
-      <Card className="overflow-hidden border-amber-500/20 shadow-card">
+      <Card className="relative overflow-hidden border-amber-500/20 shadow-card">
         <div className="h-1 bg-gradient-gold" />
+        {situacaoVitrine?.naVitrine && (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="absolute right-5 top-8 z-10 sm:right-6 sm:top-9"
+          >
+            <Link href={situacaoVitrine.perfilUrl}>
+              <ExternalLink aria-hidden /> Ver perfil público
+            </Link>
+          </Button>
+        )}
         <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
           {/* Foto gerenciada aqui mesmo: adicionar, trocar e remover. */}
           <GerenciadorAvatarProfissional
@@ -388,6 +451,10 @@ export function ProfessionalProfileContent({
             </div>
           </div>
         </CardContent>
+        <AvisosCadastro
+          avisos={avisos}
+          aoVerificarCelular={verificarCelular}
+        />
       </Card>
 
       <Tabs value={abaAtiva} onValueChange={setAbaAtiva} className="gap-4">
@@ -655,23 +722,17 @@ export function ProfessionalProfileContent({
           </div>
           <Card className="border-amber-500/15 shadow-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">
-                Breve apresentação
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Search className="size-4 text-primary" aria-hidden />
+                Visibilidade nos buscadores
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Textarea
-                aria-label="Breve apresentação"
-                aria-describedby="apresentacao-contador"
-                className="min-h-28"
+              <CampoDescricaoBuscadores
+                valor={apresentacao}
+                erro={errors.apresentacao?.message}
                 {...register("apresentacao")}
               />
-              <ContadorCaracteres
-                id="apresentacao-contador"
-                valor={apresentacao}
-                limite={LIMITES_TEXTO_PERFIL.apresentacao}
-              />
-              {erro("apresentacao")}
             </CardContent>
           </Card>
         </TabsContent>

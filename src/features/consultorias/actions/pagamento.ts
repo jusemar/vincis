@@ -12,6 +12,7 @@ import {
   consultoriaReservas,
 } from '@/db/schema'
 import { garantirAtendimentoDaConsultoria } from '@/features/atendimentos/lib/criar-atendimento-da-consultoria'
+import type { ExecutorDb, TransacaoDb } from '@/features/atendimentos/lib/executor'
 import {
   ACOES_AUDITORIA,
   registrarEventoAuditoria,
@@ -123,6 +124,35 @@ async function reservaDoCliente(reservaId: string, clienteId: string) {
   return reserva ?? null
 }
 
+/** Algum Pix desta reserva venceu ou foi cancelado? */
+async function pixDaReservaEncerrado(executor: ExecutorDb, reservaId: string) {
+  const [encerrado] = await executor
+    .select({ id: cobrancasPix.id })
+    .from(cobrancasPix)
+    .where(
+      and(
+        eq(cobrancasPix.finalidade, 'consultoria'),
+        eq(cobrancasPix.referenciaId, reservaId),
+        inArray(cobrancasPix.status, ['expirada', 'cancelada']),
+      ),
+    )
+    .limit(1)
+  return Boolean(encerrado)
+}
+
+/**
+ * Refaz as conferências com a reserva travada: ela pode ter sido paga, ou o
+ * Pix dela ter vencido, depois da primeira leitura.
+ */
+async function reservaDeixouDeSerPagavel(tx: TransacaoDb, reservaId: string) {
+  const [reserva] = await tx
+    .select({ status: consultoriaReservas.status })
+    .from(consultoriaReservas)
+    .where(eq(consultoriaReservas.id, reservaId))
+    .for('update')
+  return reserva?.status !== 'ativa' || (await pixDaReservaEncerrado(tx, reservaId))
+}
+
 /** Reserva já confirmada → o mesmo "Concluído" de antes, sem cobrar de novo. */
 async function jaConfirmada(reserva: typeof consultoriaReservas.$inferSelect) {
   const [feito] = await db
@@ -188,18 +218,7 @@ export async function iniciarPagamentoDaConsultoria(
 
   // Pix desta reserva que venceu ou foi cancelado encerra a reserva: emitir
   // outro seria segurar o horário indefinidamente.
-  const [anterior] = await db
-    .select({ id: cobrancasPix.id })
-    .from(cobrancasPix)
-    .where(
-      and(
-        eq(cobrancasPix.finalidade, 'consultoria'),
-        eq(cobrancasPix.referenciaId, reserva.id),
-        inArray(cobrancasPix.status, ['expirada', 'cancelada']),
-      ),
-    )
-    .limit(1)
-  if (anterior) return EXPIRADA
+  if (await pixDaReservaEncerrado(db, reserva.id)) return EXPIRADA
 
   const agora = Date.now()
   if (reserva.status !== 'ativa' || reserva.expiraEm.getTime() - agora < VIDA_MINIMA_RESERVA_MS) {
@@ -240,7 +259,13 @@ export async function iniciarPagamentoDaConsultoria(
     descricao: `Vincis · Consultoria ${rotularHorario(reserva.inicioEm, reserva.timezone)}`,
     contexto: { comissaoVincis },
     expiracaoSegundos: EXPIRACAO_PIX_SEGUNDOS.consultoria,
+    jaAtendido: (tx) => reservaDeixouDeSerPagavel(tx, reserva.id),
+    retomarSemResposta: true,
   })
+  if (aberta.situacao === 'ja_atendida') {
+    const atual = await reservaDoCliente(reserva.id, sessao.id)
+    return (atual?.status === 'confirmada' ? await jaConfirmada(atual) : null) ?? EXPIRADA
+  }
 
   if (aberta.situacao === 'gerando') return { situacao: 'gerando', mensagem: aberta.mensagem }
   if (aberta.situacao !== 'ok') {
@@ -316,6 +341,8 @@ async function acompanhar(reservaId: string, clienteId: string): Promise<Resulta
     const confirmado = atualizada ? await jaConfirmada(atualizada) : null
     return confirmado ?? { situacao: 'gerando', mensagem: 'Confirmando seu pagamento…' }
   }
+  // Confirmada por outra cobrança: a mais nova não pode continuar na tela.
+  if (reserva.status === 'confirmada') return (await jaConfirmada(reserva)) ?? EXPIRADA
   if (atual.status === 'expirada' || atual.status === 'cancelada') return EXPIRADA
   if (atual.status === 'falhou') {
     return { situacao: 'indisponivel', mensagem: 'Não foi possível gerar o Pix. Tente novamente.' }

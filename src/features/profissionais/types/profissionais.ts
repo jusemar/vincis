@@ -24,6 +24,8 @@ export interface Professional {
   perfilAdvocacia?: "essencial" | "pro" | null;
   /** Contabilidade: modelo comercial definido pelo gestor. Ausente = não exibir. */
   modeloContratacao?: "vincis" | "autonomo" | null;
+  /** Tem serviço gratuito ativo e público. Só a página Profissionais informa. */
+  ofereceGratuito?: boolean;
   /** Quando `name` é um escritório: a pessoa responsável. Nulo no individual. */
   responsavel?: string | null;
   /** `tipo_profissional` do cadastro — fonte da identificação do card. */

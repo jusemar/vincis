@@ -12,6 +12,7 @@ import type { AplicarEfeito } from '@/features/pagamentos/types/efeito'
 import { referenciaDePrazoDaCategoria } from '@/features/parceiros/constants/prazo'
 import { registrarAtribuicaoDaContratacao } from '@/features/parceiros/lib/registrar-atribuicao'
 import type { ContextoCobrancaServico } from '../types/contratacao'
+import { buscarContratacaoViva, travarContratacao } from './contratar-gratuito'
 
 /**
  * Cria a contratação **paga** de um serviço do catálogo e o Atendimento dela.
@@ -34,6 +35,10 @@ import type { ContextoCobrancaServico } from '../types/contratacao'
  * `contratacoes_servico_cobranca_unica`: uma cobrança, uma contratação. O
  * webhook repetido, o polling e a reconciliação reencontram a mesma, e o
  * Atendimento segue a regra de sempre (`atendimentos_contratacao_unico`).
+ *
+ * Duas cobranças do mesmo serviço também não viram duas contratações. Emitir a
+ * segunda já é impedido na abertura do Pix; se ainda assim um Pix antigo for
+ * confirmado com atraso, ele fica em `conflito` para estorno manual.
  *
  * ## O preço pago é o da cobrança
  *
@@ -72,6 +77,11 @@ export const efetivarContratacaoPaga: AplicarEfeito = async (tx, cobranca) => {
 
   if (!servico || servico.prestadorId !== cobranca.prestadorId) {
     return { efeito: 'conflito', motivo: 'Serviço pago não existe mais no catálogo.' }
+  }
+
+  await travarContratacao(tx, servico.id, cobranca.clienteUsuarioId)
+  if (await buscarContratacaoViva(tx, servico.id, cobranca.clienteUsuarioId)) {
+    return { efeito: 'conflito', motivo: 'Serviço já contratado e em andamento para este Cliente.' }
   }
 
   const contratacaoId = await criarContratacao(tx, {

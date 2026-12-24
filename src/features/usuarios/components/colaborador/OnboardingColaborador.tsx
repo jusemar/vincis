@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
-import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
-import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { CheckCircle2, HandHeart, MapPin, Search } from "lucide-react";
@@ -19,15 +17,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { GerenciadorAvatarProfissional } from "@/features/perfis/components/GerenciadorAvatarProfissional";
+import { levarAoCampo, SELETOR_FOTO_PERFIL } from "@/features/perfis/lib/levar-ao-campo";
+import type { AtalhoPerfil } from "@/features/perfis/types/qualidade-perfil";
 import { useAuth } from "@/features/usuarios";
 import { consultarCep } from "../../actions/consultar-cep";
+import { CampoDescricaoBuscadores } from "../CampoDescricaoBuscadores";
 import { salvarPerfilColaborador } from "../../actions/salvar-perfil-colaborador";
 import { REGIMES_TRIBUTARIOS } from "../../schemas/perfil-profissional";
 import { ROTULO_ASSISTENTE_CONTABIL } from "@/features/usuarios/constants/prestador";
 import {
-  PerfilColaboradorSchema,
+  esquemaPerfilColaborador,
   type PerfilColaboradorDTO,
 } from "../../schemas/perfil-colaborador";
 
@@ -54,6 +54,7 @@ export function OnboardingColaborador({
   avatarUrl = null,
   dadosIniciais = {},
   modo = "cadastro",
+  atalho,
 }: {
   nome: string;
   /** Nulo em conta criada só com celular. */
@@ -67,6 +68,8 @@ export function OnboardingColaborador({
    * `perfil`: edição dentro do painel (Meu Perfil), permanecendo na página.
    */
   modo?: "cadastro" | "perfil";
+  /** Só em Meu Perfil: o cartão de qualidade abre a etapa do campo escolhido. */
+  atalho?: Ref<AtalhoPerfil>;
 }) {
   const router = useRouter();
   const { logout, refreshSession } = useAuth();
@@ -82,7 +85,7 @@ export function OnboardingColaborador({
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<PerfilColaboradorDTO>({
-    resolver: zodResolver(PerfilColaboradorSchema),
+    resolver: zodResolver(esquemaPerfilColaborador(dadosIniciais.apresentacao)),
     defaultValues: {
       nomeAtuacao: dadosIniciais.nomeAtuacao ?? nome,
       areasAtuacao: dadosIniciais.areasAtuacao ?? "",
@@ -109,6 +112,14 @@ export function OnboardingColaborador({
   });
   const cep = useWatch({ control, name: "cep" });
   const apresentacao = useWatch({ control, name: "apresentacao" });
+
+  useImperativeHandle(atalho, () => ({
+    irPara(chave) {
+      if (chave === "foto") return levarAoCampo(SELETOR_FOTO_PERFIL);
+      setEtapa(chave === "identificacao" ? 2 : 1);
+      levarAoCampo(`[name="${chave === "identificacao" ? "cidade" : chave}"]`);
+    },
+  }));
 
   function aoFalharValidacao(erros: FieldErrors<PerfilColaboradorDTO>) {
     const primeiroCampo = Object.keys(erros)[0];
@@ -359,19 +370,11 @@ export function OnboardingColaborador({
                     </div>
                   </div>
                   <div className="sm:col-span-2">
-                    <Label htmlFor="apresentacao">Breve apresentação</Label>
-                    <Textarea
-                      id="apresentacao"
-                      aria-describedby="apresentacao-contador"
-                      className="mt-2 min-h-28"
+                    <CampoDescricaoBuscadores
+                      valor={apresentacao}
+                      erro={errors.apresentacao?.message}
                       {...register("apresentacao")}
                     />
-                    <ContadorCaracteres
-                      id="apresentacao-contador"
-                      valor={apresentacao}
-                      limite={LIMITES_TEXTO_PERFIL.apresentacao}
-                    />
-                    {erro("apresentacao")}
                   </div>
                 </div>
               </section>

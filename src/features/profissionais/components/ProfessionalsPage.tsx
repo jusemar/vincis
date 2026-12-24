@@ -135,6 +135,7 @@ export default function ProfessionalsPage({
               registroVerificado: item.registroVerificado,
               perfilAdvocacia: item.perfilAdvocacia,
               modeloContratacao: item.modeloContratacao,
+              ofereceGratuito: item.ofereceGratuito,
             }))
             .filter(
               (item) =>

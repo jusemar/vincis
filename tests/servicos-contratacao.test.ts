@@ -189,10 +189,11 @@ describe('catálogo do prestador', () => {
     expect(servico.valorCentavos).toBeNull()
   })
 
-  it('modelo com preço exige valor maior que zero', async () => {
+  it('modelo variável exige valor maior que zero, e preço fixo exige valor informado', async () => {
     entrarComo(contas.profA.token)
-    const resultado = await criarServico({ ...BASE, valor: '0' })
-    expect(resultado.sucesso).toBe(false)
+    expect((await criarServico({ ...BASE, modeloPreco: 'a_partir_de' as 'fixo', valor: '0' })).sucesso).toBe(false)
+    expect((await criarServico({ ...BASE, modeloPreco: 'por_hora' as 'fixo', valor: '0,00' })).sucesso).toBe(false)
+    expect((await criarServico({ ...BASE, valor: '' })).sucesso).toBe(false)
   })
 
   it('edita o próprio serviço', async () => {

@@ -14,6 +14,13 @@ import {
   Lock,
 } from 'lucide-react';
 
+/**
+ * As conquistas existem como proposta, mas ainda não são calculadas: enquanto
+ * não houver cálculo, a tela mostra a estrutura e diz que faltam dados, sem
+ * progresso, pontos ou posição inventados.
+ */
+const SEM_DADOS = 'Sem dados suficientes';
+
 const achievements = [
   {
     id: 1,
@@ -22,9 +29,6 @@ const achievements = [
     icon: Zap,
     color: 'from-yellow-500/20 to-orange-500/20',
     iconColor: 'text-yellow-500',
-    progress: 70,
-    target: 10,
-    current: 7,
     reward: 50,
     unlocked: false,
   },
@@ -35,9 +39,6 @@ const achievements = [
     icon: Target,
     color: 'from-blue-500/20 to-purple-500/20',
     iconColor: 'text-blue-500',
-    progress: 73,
-    target: 12000,
-    current: 8750,
     reward: 100,
     unlocked: false,
   },
@@ -48,9 +49,6 @@ const achievements = [
     icon: Star,
     color: 'from-amber-500/20 to-yellow-500/20',
     iconColor: 'text-amber-500',
-    progress: 90,
-    target: 20,
-    current: 18,
     reward: 75,
     unlocked: false,
   },
@@ -61,9 +59,6 @@ const achievements = [
     icon: Trophy,
     color: 'from-green-500/20 to-emerald-500/20',
     iconColor: 'text-green-500',
-    progress: 100,
-    target: 1,
-    current: 1,
     reward: 25,
     unlocked: true,
   },
@@ -74,9 +69,6 @@ const achievements = [
     icon: Medal,
     color: 'from-purple-500/20 to-pink-500/20',
     iconColor: 'text-purple-500',
-    progress: 48,
-    target: 50,
-    current: 24,
     reward: 150,
     unlocked: false,
   },
@@ -87,9 +79,6 @@ const achievements = [
     icon: Crown,
     color: 'from-amber-500/20 to-amber-600/20',
     iconColor: 'text-amber-500',
-    progress: 65,
-    target: 100,
-    current: 65,
     reward: 200,
     unlocked: false,
   },
@@ -100,9 +89,6 @@ const achievements = [
     icon: Rocket,
     color: 'from-red-500/20 to-orange-500/20',
     iconColor: 'text-red-500',
-    progress: 60,
-    target: 30,
-    current: 18,
     reward: 125,
     unlocked: false,
   },
@@ -113,9 +99,6 @@ const achievements = [
     icon: Flame,
     color: 'from-orange-500/20 to-red-500/20',
     iconColor: 'text-orange-500',
-    progress: 100,
-    target: 10,
-    current: 12,
     reward: 100,
     unlocked: true,
   },
@@ -123,23 +106,8 @@ const achievements = [
 
 const completedAchievements = achievements.filter(a => a.unlocked);
 const inProgressAchievements = achievements.filter(a => !a.unlocked);
-const totalRewards = achievements.reduce((acc, a) => acc + (a.unlocked ? a.reward : 0), 0);
 
 export default function AchievementsPage() {
-  const formatValue = (value: number) => {
-    if (value >= 1000) {
-      return `R$ ${(value / 1000).toFixed(1)}k`;
-    }
-    return `R$ ${value}`;
-  };
-
-  const formatProgress = (current: number, target: number) => {
-    if (target >= 1000) {
-      return `R$ ${current.toLocaleString()} / R$ ${target.toLocaleString()}`;
-    }
-    return `${current} / ${target}`;
-  };
-
   return (
     <div className="space-y-6">
       <motion.div
@@ -156,7 +124,7 @@ export default function AchievementsPage() {
             <Gift className="w-5 h-5 text-on-gradient" />
             <div>
               <p className="text-xs opacity-70">Total conquistado</p>
-              <p className="text-lg font-bold text-on-gradient">{formatValue(totalRewards)}</p>
+              <p className="text-lg font-bold text-on-gradient">—</p>
             </div>
           </div>
         </div>
@@ -173,7 +141,7 @@ export default function AchievementsPage() {
             <Trophy className="w-7 h-7 text-amber-500" />
           </div>
           <div>
-            <p className="text-2xl font-bold">{completedAchievements.length}</p>
+            <p className="text-2xl font-bold">—</p>
             <p className="text-sm text-muted-foreground">Conquistas desbloqueadas</p>
           </div>
         </motion.div>
@@ -188,7 +156,7 @@ export default function AchievementsPage() {
             <TrendingUp className="w-7 h-7 text-blue-500" />
           </div>
           <div>
-            <p className="text-2xl font-bold">{inProgressAchievements.length}</p>
+            <p className="text-2xl font-bold">—</p>
             <p className="text-sm text-muted-foreground">Em andamento</p>
           </div>
         </motion.div>
@@ -203,9 +171,9 @@ export default function AchievementsPage() {
             <Crown className="w-7 h-7 text-on-gradient" />
           </div>
           <div>
-            <p className="text-sm font-medium">Você está no</p>
-            <p className="text-2xl font-bold text-primary">Top 5</p>
-            <p className="text-xs text-muted-foreground">deste mês</p>
+            <p className="text-sm font-medium">Ranking do mês</p>
+            <p className="text-2xl font-bold text-primary">—</p>
+            <p className="text-xs text-muted-foreground">{SEM_DADOS}</p>
           </div>
         </motion.div>
       </div>
@@ -217,7 +185,7 @@ export default function AchievementsPage() {
           transition={{ delay: 0.3 }}
         >
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <Check className="w-5 h-5 text-green-500" />
+            <Check className="w-5 h-5 text-muted-foreground" />
             Conquistas Desbloqueadas
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -231,16 +199,13 @@ export default function AchievementsPage() {
                   transition={{ delay: 0.1 + index * 0.05 }}
                   className={`bg-gradient-to-br ${achievement.color} border border-green-500/20 rounded-xl p-5 relative overflow-hidden`}
                 >
-                  <div className="absolute top-2 right-2">
-                    <span className="text-xl">✓</span>
-                  </div>
                   <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${achievement.color} flex items-center justify-center mb-3`}>
                     <Icon className={`w-6 h-6 ${achievement.iconColor}`} />
                   </div>
                   <h4 className="font-semibold">{achievement.title}</h4>
                   <p className="text-sm text-muted-foreground mt-1">{achievement.description}</p>
                   <div className="flex items-center justify-between mt-3 pt-3 border-t border-green-500/20">
-                    <span className="text-xs text-green-500 font-medium">Conquistado</span>
+                    <span className="text-xs text-muted-foreground font-medium">{SEM_DADOS}</span>
                     <span className="text-xs bg-green-500/20 text-green-500 px-2 py-1 rounded-full">
                       +{achievement.reward} pontos
                     </span>
@@ -280,15 +245,9 @@ export default function AchievementsPage() {
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-sm mb-2">
                     <span className="text-muted-foreground">Progresso</span>
-                    <span className="font-medium">{formatProgress(achievement.current, achievement.target)}</span>
+                    <span className="font-medium">{SEM_DADOS}</span>
                   </div>
                   <div className="w-full bg-muted rounded-full h-2.5">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${achievement.progress}%` }}
-                      transition={{ duration: 1, delay: 0.2 + index * 0.05 }}
-                      className={`h-full rounded-full ${achievement.iconColor.replace('text-', 'bg-')}`}
-                    />
                   </div>
                 </div>
                 <div className="flex items-center justify-between mt-4 pt-4 border-t">

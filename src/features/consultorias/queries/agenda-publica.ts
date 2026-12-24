@@ -12,7 +12,12 @@ import {
 } from '@/db/schema'
 import { condicaoContaVerificada } from '@/features/usuarios/lib/condicao-verificacao'
 import { condicaoPrestadorPublico } from '@/features/usuarios/lib/prestador'
-import type { ModalidadeConsultoria, TipoExcecao } from '../constants/consultoria'
+import {
+  HORIZONTE_PADRAO_DIAS,
+  TIMEZONE_PADRAO,
+  type ModalidadeConsultoria,
+  type TipoExcecao,
+} from '../constants/consultoria'
 import {
   type ExcecaoDoDia,
   type FaixaLocal,
@@ -20,7 +25,7 @@ import {
   type RegrasDaAgenda,
   calcularSlotsDoDia,
 } from '../lib/slots'
-import { type MesDaAgenda, montarGradeDoMes } from '../lib/mes'
+import { type MesDaAgenda, mesDoInstante, montarGradeDoMes } from '../lib/mes'
 import {
   type DataLocal,
   dataLocalDoInstante,
@@ -542,4 +547,53 @@ export async function obterAgendaDoMes({
     hoje,
     ultimoDia: somarDiasEmDataLocal(hoje, consultoria.horizonteDias),
   }
+}
+
+/**
+ * A agenda com que o perfil público de um prestador real abre.
+ *
+ * O calendário aparece sempre. Sem consultoria configurada e ativa, a resposta
+ * traz só as bordas da navegação (prazo e fuso padrão da plataforma), sem
+ * nenhum dia disponível — e sem preço nem duração inventados.
+ */
+export async function obterAgendaDoPerfilPublico({
+  prestadorId,
+  agora = new Date(),
+  ignorarClienteId,
+}: {
+  prestadorId: string
+  agora?: Date
+  /** Ver `ConsultaDeDias.ignorarClienteId`. */
+  ignorarClienteId?: string
+}): Promise<AgendaDoMesDTO> {
+  // A consultoria vem antes: "hoje" depende do fuso da agenda dela.
+  const consultoria = await obterConsultoriaPublica(prestadorId)
+  if (!consultoria) {
+    const hoje = dataLocalDoInstante(agora, TIMEZONE_PADRAO)
+    return {
+      consultoria: null,
+      mes: mesDoInstante(agora, TIMEZONE_PADRAO),
+      dias: [],
+      hoje,
+      ultimoDia: somarDiasEmDataLocal(hoje, HORIZONTE_PADRAO_DIAS),
+      semHorariosNoPeriodo: true,
+    }
+  }
+
+  const agenda = await obterAgendaDoMes({
+    prestadorId,
+    mes: mesDoInstante(agora, consultoria.timezone),
+    agora,
+    ignorarClienteId,
+  })
+  // Só um mês corrente vazio justifica olhar o período inteiro.
+  if (agenda.dias.length > 0 || !agenda.hoje || !agenda.ultimoDia) return agenda
+  const { dias } = await listarDiasDisponiveis({
+    prestadorId,
+    de: agenda.hoje,
+    ate: agenda.ultimoDia,
+    agora,
+    ignorarClienteId,
+  })
+  return { ...agenda, semHorariosNoPeriodo: dias.length === 0 }
 }

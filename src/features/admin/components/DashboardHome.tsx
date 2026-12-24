@@ -3,7 +3,10 @@ import type { ResumoDoPainelDTO } from '@/features/atendimentos/queries/painel-d
 import { VISUAL_TIPO_COMUNICADO } from '@/features/comunicados/constants/comunicado';
 import type { ComunicadoDTO } from '@/features/comunicados/types/comunicado';
 import { AvisoPendenciasVitrine } from '@/features/perfis/components/AvisoPendenciasVitrine';
-import { SugestaoFotoPerfil } from '@/features/perfis/components/SugestaoFotoPerfil';
+import { CartaoQualidadePainel } from '@/features/perfis/components/qualidade/CartaoQualidadePainel';
+import { OportunidadesCrescimento } from '@/features/perfis/components/qualidade/OportunidadesCrescimento';
+import type { CondicoesOportunidades } from '@/features/perfis/lib/oportunidades-crescimento';
+import type { QualidadePerfil } from '@/features/perfis/types/qualidade-perfil';
 import type { SituacaoVitrine } from '@/features/profissionais/types/situacao-vitrine';
 import { BannerConvites } from '@/features/atendimentos/components/prestador/BannerConvites';
 import { BannerOportunidades } from '@/features/oportunidades/components/prestador/BannerOportunidades';
@@ -22,125 +25,36 @@ import {
   Sparkles,
   Zap,
   Crown,
+  type LucideIcon,
 } from 'lucide-react';
 
-const metrics = [
-  {
-    title: 'Clientes Ativos',
-    value: 24,
-    change: '+12%',
-    trend: 'up',
-    icon: Users,
-    color: 'badge-info',
-    iconColor: 'text-info',
-  },
-  {
-    title: 'Atendimentos Mês',
-    value: 18,
-    change: '+4',
-    trend: 'up',
-    icon: Activity,
-    color: 'badge-success',
-    iconColor: 'text-success',
-  },
-  {
-    title: 'Ganhos do Mês',
-    value: 8750,
-    prefix: 'R$',
-    change: '+18%',
-    trend: 'up',
-    icon: DollarSign,
-    color: 'bg-warning/20',
-    iconColor: 'text-warning',
-  },
-  {
-    title: 'Meta Mensal',
-    value: 73,
-    suffix: '%',
-    change: 'R$ 3.250 restantes',
-    trend: 'neutral',
-    icon: Target,
-    color: 'bg-purple-500/20',
-    iconColor: 'text-purple-500',
-  },
-];
+/** O traço ocupa o lugar do número quando não existe fonte real para ele. */
+const SEM_VALOR = '—';
+const SEM_DADOS = 'Sem dados suficientes';
+
+type Metrica = {
+  title: string;
+  value: number | null;
+  change: string;
+  trend: 'up' | 'down' | 'neutral';
+  icon: LucideIcon;
+  color: string;
+  iconColor: string;
+};
 
 /**
- * Linhas de demonstração do mural.
- *
- * Mantidas nesta fase de propósito: os comunicados institucionais reais entram
- * acima delas, na mesma lista e com o mesmo bloco de JSX, para comparação lado
- * a lado. Removê-las depois é apagar esta constante e a concatenação em
- * `linhasDoMural` — nada mais.
+ * Eixo do gráfico de receita. Ainda não existe fonte de faturamento por mês, e
+ * a tela diz isso em vez de desenhar barras inventadas.
  */
-const recentActivity = [
-  {
-    id: 1,
-    type: 'ticket',
-    icon: '💬',
-    title: 'Novo ticket de João Silva',
-    description: 'Tenho uma dúvida sobre o cálculo do IR',
-    time: '2 horas atrás',
-    color: 'badge-info',
-    iconColor: 'text-info',
-  },
-  {
-    id: 2,
-    type: 'appointment',
-    icon: '📅',
-    title: 'Agendamento confirmado',
-    description: 'Reunião com Maria Santos amanhã às 10h',
-    time: '5 horas atrás',
-    color: 'badge-success',
-    iconColor: 'text-success',
-  },
-  {
-    id: 3,
-    type: 'payment',
-    icon: '💰',
-    title: 'Pagamento recebido',
-    description: 'Carlos Oliveira - R$ 299',
-    time: '1 dia atrás',
-    color: 'bg-warning/20',
-    iconColor: 'text-warning',
-  },
-  {
-    id: 4,
-    type: 'review',
-    icon: '⭐',
-    title: 'Nova avaliação 5 estrelas',
-    description: '"Atendimento incrível!"',
-    time: '1 dia atrás',
-    color: 'bg-yellow-500/20',
-    iconColor: 'text-yellow-500',
-  },
-];
+const MESES_DO_GRAFICO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'];
 
-const quickStats = [
-  { label: 'Avaliação Média', value: '4.8', icon: Star, color: 'text-amber-500' },
-  { label: 'Total de Avaliações', value: '124', icon: Crown, color: 'text-amber-500' },
-  { label: 'Tickets Abertos', value: '3', icon: Ticket, color: 'text-red-500' },
-  { label: 'Agendamentos Hoje', value: '2', icon: Calendar, color: 'text-green-500' },
-];
-
-const chartData = [
-  { month: 'Jan', revenue: 4500 },
-  { month: 'Fev', revenue: 5200 },
-  { month: 'Mar', revenue: 4800 },
-  { month: 'Abr', revenue: 6100 },
-  { month: 'Mai', revenue: 7500 },
-  { month: 'Jun', revenue: 8750 },
-];
-
-const AnimatedNumber = ({ value, prefix = '', suffix = '' }: { value: number; prefix?: string; suffix?: string }) => (
+const AnimatedNumber = ({ value }: { value: number | null }) => (
   <motion.span
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.5, ease: 'easeOut' }}
   >
-    {prefix}
-    {value.toLocaleString()}
-    {suffix}
+    {value === null ? SEM_VALOR : value.toLocaleString()}
   </motion.span>
 );
 
@@ -162,9 +76,16 @@ export default function DashboardHome({
   oportunidadesDisponiveis = 0,
   solicitacoesDiretas = 0,
   situacaoVitrine,
+  qualidadePerfil,
+  condicoesOportunidades,
+  agendamentosHoje,
 }: {
   /** Publicação do perfil: com pendência, o aviso aparece no topo. */
   situacaoVitrine?: SituacaoVitrine | null
+  /** Nota privada do dono, calculada no servidor. A tela só exibe. */
+  qualidadePerfil?: QualidadePerfil | null
+  condicoesOportunidades?: CondicoesOportunidades | null
+  agendamentosHoje?: number
   clientesAtivos: number
   nomeUsuario: string
   /**
@@ -196,9 +117,8 @@ export default function DashboardHome({
   /**
    * Números reais da operação, carregados no servidor.
    *
-   * Ausentes, a tela continua exatamente como antes — os cards mockados de
-   * faturamento, meta e avaliação seguem intactos, porque esses dados ainda não
-   * existem no banco e inventá-los seria pior do que exibir o mock.
+   * Faturamento, meta, ranking e tempo de resposta ainda não têm fonte no
+   * banco: os cards continuam no lugar e dizem que não há dados.
    */
   resumo?: ResumoDoPainelDTO
   /**
@@ -221,59 +141,77 @@ export default function DashboardHome({
    * o destaque de volta como se o convite fosse novo outra vez.
    */
   const convitesNovos = resumo?.convitesNovos ?? 0
+  const perfilCompleto = qualidadePerfil?.estagio === 'completo'
 
   /**
-   * Os dois cards de avaliação passam a mostrar o número real.
-   *
-   * Substituição de valor, não de card: `label`, ícone, cor, ordem e posição
-   * continuam exatamente os mesmos. Sem avaliação nenhuma a média vira traço —
-   * "0.0" no Dashboard afirmaria a pior reputação possível a quem nunca foi
-   * avaliado.
+   * Sem avaliação nenhuma a média vira traço — "0.0" afirmaria a pior reputação
+   * possível a quem nunca foi avaliado. Zero só aparece quando foi contado.
    */
-  const indicadoresRapidos = quickStats.map((indicador) => {
-    if (!reputacao) return indicador
-    if (indicador.label === 'Avaliação Média') {
-      return {
-        ...indicador,
-        value: reputacao.media != null ? reputacao.media.toFixed(1) : '—',
-      }
-    }
-    if (indicador.label === 'Total de Avaliações') {
-      return { ...indicador, value: String(reputacao.total) }
-    }
-    return indicador
-  })
+  const indicadoresRapidos = [
+    {
+      label: 'Avaliação Média',
+      value: reputacao?.media != null ? reputacao.media.toFixed(1) : SEM_VALOR,
+      icon: Star,
+      color: 'text-amber-500',
+    },
+    {
+      label: 'Total de Avaliações',
+      value: reputacao ? String(reputacao.total) : SEM_VALOR,
+      icon: Crown,
+      color: 'text-amber-500',
+    },
+    // A plataforma não tem "tickets": sem fonte, sem número.
+    { label: 'Tickets Abertos', value: SEM_VALOR, icon: Ticket, color: 'text-red-500' },
+    {
+      label: 'Agendamentos Hoje',
+      value: agendamentosHoje === undefined ? SEM_VALOR : String(agendamentosHoje),
+      icon: Calendar,
+      color: 'text-green-500',
+    },
+  ]
 
-  const metricas = metrics.map((metrica) =>
-    metrica.title === 'Clientes Ativos'
-      ? { ...metrica, value: clientesAtivos, change: 'Sua carteira' }
-      : // "Atendimentos Mês" tem correspondente real: os que estão em aberto na
-        // carteira. Os outros dois cards continuam mockados de propósito.
-        metrica.title === 'Atendimentos Mês' && resumo
-        ? {
-            ...metrica,
-            value: resumo.atendimentosAtivos,
-            change: `${resumo.atendimentosNovos} novos`,
-            trend: 'neutral' as const,
-          }
-        : metrica,
-  )
+  const metricas: Metrica[] = [
+    {
+      title: 'Clientes Ativos',
+      value: clientesAtivos,
+      change: 'Sua carteira',
+      trend: 'up',
+      icon: Users,
+      color: 'badge-info',
+      iconColor: 'text-info',
+    },
+    {
+      title: 'Atendimentos Mês',
+      value: resumo ? resumo.atendimentosAtivos : null,
+      change: resumo ? `${resumo.atendimentosNovos} novos` : SEM_DADOS,
+      trend: 'neutral',
+      icon: Activity,
+      color: 'badge-success',
+      iconColor: 'text-success',
+    },
+    {
+      title: 'Ganhos do Mês',
+      value: null,
+      change: SEM_DADOS,
+      trend: 'neutral',
+      icon: DollarSign,
+      color: 'bg-warning/20',
+      iconColor: 'text-warning',
+    },
+    {
+      title: 'Meta Mensal',
+      value: null,
+      change: 'Meta não configurada',
+      trend: 'neutral',
+      icon: Target,
+      color: 'bg-purple-500/20',
+      iconColor: 'text-purple-500',
+    },
+  ]
 
   /**
-   * Atividades reais na frente, mockadas atrás.
-   *
-   * Mesmo arranjo do quadro de Atendimentos e do sino: as duas origens juntas,
-   * na mesma lista, com o mesmo desenho.
-   */
-  /**
-   * Indicadores reais, na mesma forma dos `quickStats` mockados.
-   *
-   * Linha adicional, e não substituição: estes indicadores não têm card
-   * equivalente na fileira de cima, e trocar um card existente por eles
-   * mudaria o Dashboard aprovado. Assim as duas origens ficam lado a lado, com
-   * exatamente o mesmo desenho. (Avaliação Média e Total de Avaliações são a
-   * exceção: aqueles dois já existiam e passaram a receber o dado real no
-   * próprio lugar, sem card novo.)
+   * Segunda fileira, só com contagens reais da operação. Não tem equivalente na
+   * fileira de cima, por isso é adicional e usa o mesmo desenho.
    */
   const indicadoresReais = resumo
     ? [
@@ -304,8 +242,7 @@ export default function DashboardHome({
       ]
     : []
 
-  const linhasDoMural = [
-    ...comunicados.map((comunicado) => {
+  const linhasDoMural = comunicados.map((comunicado) => {
       const visual = VISUAL_TIPO_COMUNICADO[comunicado.tipo]
       return {
         id: `real-${comunicado.id}`,
@@ -318,9 +255,7 @@ export default function DashboardHome({
           ? tempoRelativo(comunicado.publicadoEm)
           : '',
       }
-    }),
-    ...recentActivity.map((mock) => ({ ...mock, id: `mock-${mock.id}` })),
-  ]
+    })
 
   return (
     <div className="space-y-6">
@@ -337,7 +272,6 @@ export default function DashboardHome({
 
       {/* Pendência da própria conta, não destaque: não disputa o banner abaixo. */}
       {situacaoVitrine && <AvisoPendenciasVitrine situacao={situacaoVitrine} />}
-      {situacaoVitrine && <SugestaoFotoPerfil situacao={situacaoVitrine} />}
 
       {/*
         Um banner só, com três assuntos e uma ordem.
@@ -360,9 +294,8 @@ export default function DashboardHome({
         Convites, e a oportunidade continua na tela de Oportunidades. O banner
         é destaque, não é a lista.
 
-        Os números da meta continuam sendo os mockados de sempre — não existe
-        fonte real de meta no banco, e inventar uma seria pior do que manter o
-        mock aprovado.
+        Não existe fonte real de meta no banco, então o aviso da meta diz que
+        ela não está configurada.
       */}
       {convitesNovos > 0 ? (
         <BannerConvites
@@ -388,10 +321,10 @@ export default function DashboardHome({
             </div>
             <div>
               <p className="font-semibold text-lg">
-                Faltam <span className="text-amber-500 font-bold">R$ 3.250</span> para bater sua meta mensal!
+                Meta mensal não configurada
               </p>
               <p className="text-sm text-muted-foreground">
-                Você está a apenas 2 serviços de atingir seu objetivo. Que tal criar uma promoção para um serviço avulso hoje?
+                Quando houver uma meta, seu progresso aparecerá aqui.
               </p>
             </div>
           </div>
@@ -414,7 +347,7 @@ export default function DashboardHome({
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">{metric.title}</p>
                   <h3 className="text-2xl font-bold">
-                    <AnimatedNumber value={metric.value} prefix={metric.prefix} suffix={metric.suffix} />
+                    <AnimatedNumber value={metric.value} />
                   </h3>
                   <div className="flex items-center gap-1">
                     {metric.trend === 'up' ? (
@@ -436,36 +369,32 @@ export default function DashboardHome({
         })}
       </div>
 
+      {/* Em uma coluna só: depois dos indicadores principais e antes da receita.
+          No computador, o mesmo cartão abre a coluna direita. */}
+      {qualidadePerfil && (
+        <div className="lg:hidden">
+          <CartaoQualidadePainel qualidade={qualidadePerfil} />
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-card border rounded-xl p-5">
             <div className="mb-4">
               <h3 className="font-semibold">Receita Mensal</h3>
             </div>
-            <div className="h-64 flex items-end justify-between gap-2">
-              {chartData.map((data, index) => (
-                <motion.div
-                  key={data.month}
-                  initial={{ height: 0 }}
-                  animate={{ height: '100%' }}
-                  transition={{ duration: 0.8, delay: index * 0.1 }}
-                  className="flex-1 flex flex-col items-center gap-2"
-                >
-                  <div className="w-full h-full rounded-t-lg relative group">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: `${(data.revenue / 10000) * 100}%` }}
-                      transition={{ duration: 0.8, delay: index * 0.1 }}
-                      className="w-full bg-amber-500 absolute bottom-0 rounded-t-lg"
-                    >
-                      <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-primary text-primary-foreground text-xs px-2 py-1 rounded whitespace-nowrap">
-                        R$ {data.revenue.toLocaleString()}
-                      </div>
-                    </motion.div>
+            <div className="relative flex h-64 items-end justify-between gap-2">
+              {MESES_DO_GRAFICO.map((mes) => (
+                <div key={mes} className="flex h-full flex-1 flex-col items-center gap-2">
+                  <div className="relative h-full w-full">
+                    <div className="absolute bottom-0 h-1 w-full rounded-t-lg bg-muted" />
                   </div>
-                  <span className="text-xs text-muted-foreground">{data.month}</span>
-                </motion.div>
+                  <span className="text-xs text-muted-foreground">{mes}</span>
+                </div>
               ))}
+              <p className="absolute inset-x-0 bottom-6 top-0 flex items-center justify-center text-sm text-muted-foreground">
+                {SEM_DADOS}
+              </p>
             </div>
           </div>
 
@@ -511,6 +440,14 @@ export default function DashboardHome({
         </div>
 
         <div className="space-y-6">
+          {qualidadePerfil && (
+            <div className="hidden lg:block">
+              <CartaoQualidadePainel qualidade={qualidadePerfil} />
+            </div>
+          )}
+          {perfilCompleto && condicoesOportunidades && (
+            <OportunidadesCrescimento condicoes={condicoesOportunidades} completo />
+          )}
           <div className="bg-card border rounded-xl">
             <div className="p-5 border-b">
               <h3 className="font-semibold flex items-center gap-2">
@@ -528,6 +465,9 @@ export default function DashboardHome({
               espaçamento: o que muda é quanto se vê de uma vez, não o desenho.
             */}
             <div className="max-h-[26rem] overflow-y-auto p-4 space-y-4">
+              {linhasDoMural.length === 0 && (
+                <p className="text-sm text-muted-foreground">Nenhuma atividade recente</p>
+              )}
               {linhasDoMural.map((activity, index) => (
                 <motion.div
                   key={activity.id}
@@ -555,15 +495,19 @@ export default function DashboardHome({
               <h3 className="font-semibold">Dica do Dia</h3>
             </div>
             <p className="text-sm text-muted-foreground">
-              Clientes valorizam respostas rápidas! Você responde tickets em média <span className="text-primary font-bold">2.3 horas</span> - 30% acima da média!
+              Clientes valorizam respostas rápidas! Seu tempo de resposta: sem dados suficientes.
             </p>
-            <div className="flex items-center gap-2 mt-3 text-xs text-green-500">
+            <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
               <Crown className="w-4 h-4" />
-              <span>Top 5 profissionais este mês</span>
+              <span className="text-muted-foreground">Ranking: sem dados suficientes</span>
             </div>
           </div>
         </div>
       </div>
+
+      {!perfilCompleto && condicoesOportunidades && (
+        <OportunidadesCrescimento condicoes={condicoesOportunidades} completo={false} />
+      )}
     </div>
   );
 }

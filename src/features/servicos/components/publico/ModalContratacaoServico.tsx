@@ -13,6 +13,7 @@ import type { CobrancaPixDTO } from '@/features/pagamentos/types/cobranca'
 import { Trilha } from '@/features/portal-cliente/components/ui/primitivos'
 import {
   acompanharPagamentoDoServico,
+  contratarServicoGratuito,
   iniciarPagamentoDoServico,
   prepararContratacaoDoServico,
 } from '../../actions/contratar'
@@ -37,6 +38,8 @@ export type ServicoSelecionado = {
   nome: string
   descricao: string
   precoRotulo: string
+  /** O que o card sabia; depois de abrir, vale o preço relido no servidor. */
+  gratuito?: boolean
 }
 
 /**
@@ -52,6 +55,9 @@ export type ServicoSelecionado = {
  *   de tempos em tempos, como ele está. Gerar QR Code não é pagar.
  * - **Concluído**: só quando o servidor diz que a Efí confirmou e a contratação
  *   existe — com protocolo. Nada aqui marca algo como pago.
+ *
+ * Serviço gratuito não tem a etapa de pagamento: a confirmação em Detalhes já
+ * cria o Atendimento (`contratarServicoGratuito`).
  *
  * Os anexos escolhidos no card viajam **depois** da confirmação, para o
  * Atendimento recém-criado, pelo caminho autorizado de sempre. Antes disso não
@@ -83,12 +89,17 @@ export function ModalContratacaoServico({
   const [mensagem, setMensagem] = useState(mensagemInicial)
   const [resumo, setResumo] = useState<ResumoContratacaoServicoDTO | null>(null)
   const [cobranca, setCobranca] = useState<CobrancaPixDTO | null>(null)
-  const [aviso, setAviso] = useState<Exclude<ResultadoContratacaoServico, { situacao: 'pronto' | 'cobranca' }> | null>(null)
+  const [aviso, setAviso] = useState<Exclude<ResultadoContratacaoServico, { situacao: 'pronto' | 'cobranca' | 'contratado' }> | null>(null)
   const [emPagamento, setEmPagamento] = useState(false)
   const [enviando, iniciarEnvio] = useTransition()
   const anexosEnviados = useRef(false)
+  /** Protocolo do serviço gratuito já contratado. */
+  const [protocoloGratuito, setProtocoloGratuito] = useState<string | null>(null)
 
-  const concluida = cobranca?.status === 'paga' && cobranca.efeito === 'aplicado'
+  const gratuito = resumo ? resumo.valorCentavos === 0 : Boolean(servico.gratuito)
+  const paga = cobranca?.status === 'paga' && cobranca.efeito === 'aplicado'
+  const concluida = paga || protocoloGratuito !== null
+  const protocolo = protocoloGratuito ?? (paga ? cobranca.protocolo : null)
   const pagoSemEfeito = cobranca?.status === 'paga' && cobranca.efeito === 'conflito'
   const confirmando = cobranca?.status === 'paga' && !cobranca.efeito
 
@@ -96,6 +107,12 @@ export function ModalContratacaoServico({
     if (resposta.situacao === 'pronto') {
       setResumo(resposta.resumo)
       setAviso(null)
+      return
+    }
+    if (resposta.situacao === 'contratado') {
+      setProtocoloGratuito(resposta.protocolo)
+      setAviso(null)
+      onConcluida()
       return
     }
     if (resposta.situacao === 'cobranca') {
@@ -139,6 +156,12 @@ export function ModalContratacaoServico({
     })
   }
 
+  function confirmarGratuito() {
+    iniciarEnvio(async () => {
+      aplicar(await contratarServicoGratuito({ servicoId: servico.id, mensagem }))
+    })
+  }
+
   useAcompanharCobranca({
     ativo: aberto && Boolean(cobranca) && (cobranca?.status === 'aguardando_pagamento' || confirmando),
     consultar: () => acompanharPagamentoDoServico({ cobrancaId: cobranca!.id }),
@@ -147,7 +170,7 @@ export function ModalContratacaoServico({
 
   // Concluída: os anexos seguem para o Atendimento, uma vez só.
   useEffect(() => {
-    if (!concluida || anexosEnviados.current || !cobranca?.atendimentoId) return
+    if (!paga || anexosEnviados.current || !cobranca?.atendimentoId) return
     anexosEnviados.current = true
     const atendimentoId = cobranca.atendimentoId
     void (async () => {
@@ -159,7 +182,7 @@ export function ModalContratacaoServico({
       }
       onConcluida()
     })()
-  }, [concluida, cobranca, anexos, onConcluida])
+  }, [paga, cobranca, anexos, onConcluida])
 
   const passo = concluida ? PASSO_SERVICO_FINALIZADO : emPagamento || cobranca ? PASSO_PAGAMENTO : PASSO_DETALHES
   const valor = resumo?.valorCentavos ?? null
@@ -169,13 +192,13 @@ export function ModalContratacaoServico({
       aberto={aberto}
       onFechar={onFechar}
       largura="lg"
-      titulo="Contratar serviço"
+      titulo={gratuito ? 'Solicitar atendimento' : 'Contratar serviço'}
       descricao={`${servico.nome} com ${nomeExibido}`}
       rodape={
-        concluida && cobranca?.protocolo ? (
+        concluida && protocolo ? (
           <div className="space-y-2">
             <a
-              href={rotaDoAtendimento(cobranca.protocolo)}
+              href={rotaDoAtendimento(protocolo)}
               className="block w-full rounded-xl bg-primary py-3.5 text-center font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-95"
             >
               Ver meu atendimento
@@ -197,13 +220,21 @@ export function ModalContratacaoServico({
           <div className="space-y-2">
             <button
               type="button"
-              onClick={gerarPix}
+              onClick={gratuito ? confirmarGratuito : gerarPix}
               disabled={!resumo || enviando || Boolean(aviso)}
               className="w-full rounded-xl bg-primary py-3.5 font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {enviando ? 'Gerando Pix…' : 'Continuar para pagamento'}
+              {gratuito
+                ? enviando
+                  ? 'Enviando…'
+                  : 'Confirmar solicitação'
+                : enviando
+                  ? 'Gerando Pix…'
+                  : 'Continuar para pagamento'}
             </button>
-            <p className="text-center text-xs text-muted-foreground">Você ainda não será cobrado.</p>
+            <p className="text-center text-xs text-muted-foreground">
+              {gratuito ? 'Serviço gratuito: não há cobrança.' : 'Você ainda não será cobrado.'}
+            </p>
           </div>
         ) : (
           <button type="button" onClick={onFechar} className="w-full rounded-xl py-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
@@ -213,7 +244,7 @@ export function ModalContratacaoServico({
       }
     >
       <div className="space-y-6">
-        <Trilha passos={PASSOS_CONTRATACAO_SERVICO} atual={passo} />
+        {gratuito ? null : <Trilha passos={PASSOS_CONTRATACAO_SERVICO} atual={passo} />}
 
         {/* Com o Pix na tela, o painel dele já mostra o total: o resumo sai para
             o QR Code caber sem rolagem no celular. */}
@@ -240,7 +271,7 @@ export function ModalContratacaoServico({
             ) : null}
             <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
               <span className="text-sm font-medium text-muted-foreground">Valor do serviço</span>
-              <span className="text-xl font-bold text-foreground">{valor !== null ? reais(valor) : servico.precoRotulo}</span>
+              <span className="text-xl font-bold text-foreground">{gratuito ? 'Gratuito' : valor !== null ? reais(valor) : servico.precoRotulo}</span>
             </div>
           </dl>
         )}
@@ -266,9 +297,13 @@ export function ModalContratacaoServico({
               onChange={(evento) => setMensagem(evento.target.value)}
               maxLength={4000}
               className="min-h-24 resize-y"
-              placeholder="Explique sua necessidade. Ela chega ao profissional quando o pagamento for confirmado."
+              placeholder={
+                gratuito
+                  ? 'Explique sua necessidade.'
+                  : 'Explique sua necessidade. Ela chega ao profissional quando o pagamento for confirmado.'
+              }
             />
-            {anexos.length ? (
+            {anexos.length && !gratuito ? (
               <p className="text-xs text-muted-foreground">
                 {anexos.length} arquivo(s) seguirão para o atendimento após a confirmação do pagamento.
               </p>
@@ -320,16 +355,17 @@ export function ModalContratacaoServico({
           </div>
         ) : null}
 
-        {concluida && cobranca ? (
+        {concluida ? (
           <div className="space-y-3 rounded-xl border border-success/30 bg-success/10 p-5 text-center">
             <CheckCircle2 aria-hidden className="mx-auto size-10 text-success" />
-            <p className="text-lg font-bold text-foreground">Serviço contratado!</p>
+            <p className="text-lg font-bold text-foreground">{gratuito ? 'Atendimento solicitado!' : 'Serviço contratado!'}</p>
             <p className="text-sm text-muted-foreground">
-              Pagamento de {reais(cobranca.valorCentavos)} confirmado. {nomeExibido} já recebeu o aviso.
+              {cobranca ? `Pagamento de ${reais(cobranca.valorCentavos)} confirmado. ` : ''}
+              {nomeExibido} já recebeu o aviso.
             </p>
-            {cobranca.protocolo ? (
+            {protocolo ? (
               <p className="text-sm">
-                Protocolo <span className="font-mono font-bold text-foreground">{cobranca.protocolo}</span>
+                Protocolo <span className="font-mono font-bold text-foreground">{protocolo}</span>
               </p>
             ) : null}
           </div>

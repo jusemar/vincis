@@ -202,7 +202,9 @@ export function CardConsultoria({
     [],
   )
 
-  if (!consultoria || !agenda?.hoje || !agenda.ultimoDia) {
+  // Com `hoje` e `ultimoDia` há calendário a mostrar, mesmo sem consultoria:
+  // os dias aparecem todos indisponíveis e nada pode ser agendado.
+  if (!agenda?.hoje || !agenda.ultimoDia) {
     return (
       <Moldura nome={nomeExibido} fotoUrl={fotoUrl} avatarUrl={avatarUrl} controlesFoto={controlesFoto}>
         <div className="p-6">
@@ -214,6 +216,7 @@ export function CardConsultoria({
     )
   }
 
+  const semHorarios = !consultoria || agendaInicial?.semHorariosNoPeriodo === true
   const dataSelecionada = estado.data
   const horarioSelecionado = estado.horario
   const grade = montarGradeDoMes(estado.mes)
@@ -234,6 +237,9 @@ export function CardConsultoria({
     setErroHorarios(false)
     // Uma resposta de horários em voo não pode pintar a lista do mês novo.
     buscaAtual.current += 1
+
+    // Sem consultoria não há o que buscar: só o mês da grade muda.
+    if (!consultoria) return
 
     iniciarNavegacao(async () => {
       const resposta = await buscarAgendaDoMes({
@@ -279,19 +285,22 @@ export function CardConsultoria({
   return (
     <Moldura nome={nomeExibido} fotoUrl={fotoUrl} avatarUrl={avatarUrl} controlesFoto={controlesFoto}>
       <div className="p-6">
-        <div className="flex items-baseline gap-1 mb-6">
-          {/* Advogado: honorário combinado direto, sem preço na vitrine. */}
-          <span className={consultoria.honorariosDiretos ? 'text-xl font-bold text-foreground' : 'text-3xl font-bold text-foreground'}>
-            {consultoria.honorariosDiretos ? 'Consultar honorários' : formatarPreco(consultoria.valorCentavos)}
-          </span>
-          {/*
-            Antes dizia "/ hora". A duração é configurável por Profissional, e
-            uma consultoria de 45 minutos anunciada por hora seria preço errado.
-          */}
-          <span className="text-muted-foreground text-sm">
-            · {consultoria.duracaoMinutos} min
-          </span>
-        </div>
+        {/* Sem consultoria não há preço nem duração a informar. */}
+        {consultoria ? (
+          <div className="flex items-baseline gap-1 mb-6">
+            {/* Advogado: honorário combinado direto, sem preço na vitrine. */}
+            <span className={consultoria.honorariosDiretos ? 'text-xl font-bold text-foreground' : 'text-3xl font-bold text-foreground'}>
+              {consultoria.honorariosDiretos ? 'Consultar honorários' : formatarPreco(consultoria.valorCentavos)}
+            </span>
+            {/*
+              Antes dizia "/ hora". A duração é configurável por Profissional, e
+              uma consultoria de 45 minutos anunciada por hora seria preço errado.
+            */}
+            <span className="text-muted-foreground text-sm">
+              · {consultoria.duracaoMinutos} min
+            </span>
+          </div>
+        ) : null}
 
         <div className="mb-6">
           <div className="flex justify-between items-center mb-4">
@@ -396,17 +405,19 @@ export function CardConsultoria({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-muted/30 p-2 rounded-lg mb-6">
-          <Zap className="h-4 w-4 text-green-600 dark:text-green-400" />
-          {/*
-            Antes: "Responde em até 2h úteis", fixo para todo prestador e sem
-            nenhum dado por trás. Agora a regra real desta agenda: a
-            antecedência mínima que a consultoria exige para agendar.
-          */}
-          <span className="text-sm font-semibold text-foreground">
-            {rotuloAntecedencia(consultoria.antecedenciaMinimaMinutos)}
-          </span>
-        </div>
+        {consultoria ? (
+          <div className="flex items-center gap-2 bg-muted/30 p-2 rounded-lg mb-6">
+            <Zap className="h-4 w-4 text-green-600 dark:text-green-400" />
+            {/*
+              Antes: "Responde em até 2h úteis", fixo para todo prestador e sem
+              nenhum dado por trás. Agora a regra real desta agenda: a
+              antecedência mínima que a consultoria exige para agendar.
+            */}
+            <span className="text-sm font-semibold text-foreground">
+              {rotuloAntecedencia(consultoria.antecedenciaMinimaMinutos)}
+            </span>
+          </div>
+        ) : null}
 
         <div className="mb-6">
           <h6 className="text-xs font-bold text-muted-foreground uppercase mb-3">
@@ -414,7 +425,9 @@ export function CardConsultoria({
           </h6>
           {!dataSelecionada ? (
             <p className="text-sm text-muted-foreground">
-              Escolha um dia disponível para ver os horários.
+              {semHorarios
+                ? 'Nenhum horário disponível no momento.'
+                : 'Escolha um dia disponível para ver os horários.'}
             </p>
           ) : carregandoHorarios ? (
             <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -428,7 +441,7 @@ export function CardConsultoria({
               <button
                 type="button"
                 onClick={() =>
-                  void carregarHorarios(consultoria.prestadorId, dataSelecionada)
+                  void carregarHorarios(consultoria!.prestadorId, dataSelecionada)
                 }
                 className="bg-primary/10 text-primary px-4 py-2 rounded-lg font-bold hover:bg-primary/20 transition-colors text-sm"
               >

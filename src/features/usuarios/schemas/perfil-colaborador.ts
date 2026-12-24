@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REGIMES_TRIBUTARIOS, apresentacaoDoPerfil } from "./perfil-profissional";
+import { REGIMES_TRIBUTARIOS, apresentacaoDoPerfil, descricaoParaBuscadores } from "./perfil-profissional";
 
 /**
  * Cadastro do Colaborador.
@@ -75,3 +75,8 @@ export const PerfilColaboradorSchema = z.object({
 });
 
 export type PerfilColaboradorDTO = z.input<typeof PerfilColaboradorSchema>;
+
+/** Edição de cadastro existente. `descricaoGravada`: ver `descricaoParaBuscadores`. */
+export function esquemaPerfilColaborador(descricaoGravada?: string | null) {
+  return PerfilColaboradorSchema.extend({ apresentacao: descricaoParaBuscadores(descricaoGravada) });
+}

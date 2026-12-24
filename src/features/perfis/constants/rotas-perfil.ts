@@ -20,3 +20,9 @@ export function caminhoPerfilLegado(prestadorId: string): string {
 export function caminhoDoPerfilPublico(prestadorId: string, slug: string | null | undefined): string {
   return slug ? caminhoPerfilAmigavel(slug) : caminhoPerfilLegado(prestadorId)
 }
+
+/** Página pública já em edição, no Sobre mim. Só tem efeito para o dono. */
+export const PARAMETRO_EDITAR = 'editar'
+export function caminhoEditarSobre(perfilUrl: string): string {
+  return `${perfilUrl}${perfilUrl.includes('?') ? '&' : '?'}${PARAMETRO_EDITAR}=sobre`
+}

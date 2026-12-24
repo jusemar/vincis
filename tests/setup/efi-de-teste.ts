@@ -18,6 +18,8 @@ type CobrancaFalsa = {
 
 const cobrancas = new Map<string, CobrancaFalsa>()
 let falharEmissao = false
+let perderRespostas = 0
+let falharConsultas = 0
 let emissoes = 0
 let consultas = 0
 
@@ -32,11 +34,25 @@ export const efiDeTeste = {
   limpar() {
     cobrancas.clear()
     falharEmissao = false
+    perderRespostas = 0
+    falharConsultas = 0
     emissoes = 0
     consultas = 0
   },
   falharProximasEmissoes(falhar: boolean) {
     falharEmissao = falhar
+  },
+  /** A Efí cria a cobrança, mas a resposta não chega (timeout). */
+  perderProximasRespostas(quantas: number) {
+    perderRespostas = quantas
+  },
+  /** A consulta por GET não responde. */
+  falharProximasConsultas(quantas: number) {
+    falharConsultas = quantas
+  },
+  /** Quantas cobranças existem na "Efí". */
+  get total() {
+    return cobrancas.size
   },
   /** O pagador pagou: a cobrança fica CONCLUIDA com um Pix. */
   pagar(txid: string, { valorCentavos, horario }: { valorCentavos?: number; horario?: Date } = {}) {
@@ -83,6 +99,10 @@ export const efiDeTeste = {
       pix: [],
     }
     cobrancas.set(txid, cobranca)
+    if (perderRespostas > 0) {
+      perderRespostas -= 1
+      throw new Error('Tempo esgotado aguardando a Efí de teste.')
+    }
     return {
       txid,
       copiaECola: `00020101021226PIXTESTE${txid}`,
@@ -92,6 +112,10 @@ export const efiDeTeste = {
   },
   async consultarCobrancaPix(txid: string) {
     consultas += 1
+    if (falharConsultas > 0) {
+      falharConsultas -= 1
+      throw new Error('Tempo esgotado consultando a Efí de teste.')
+    }
     const cobranca = cobrancas.get(txid)
     if (!cobranca) throw new Error('Cobrança inexistente na Efí de teste.')
     return {

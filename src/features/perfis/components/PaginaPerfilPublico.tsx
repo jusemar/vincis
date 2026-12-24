@@ -1,11 +1,7 @@
 import { notFound } from "next/navigation";
 import PerfilProfissionalV2 from "./PerfilProfissionalV2";
 import { listarAvaliacoesPublicas } from "@/features/avaliacoes/queries/reputacao";
-import { mesDoInstante } from "@/features/consultorias/lib/mes";
-import {
-  obterAgendaDoMes,
-  obterConsultoriaPublica,
-} from "@/features/consultorias/queries/agenda-publica";
+import { obterAgendaDoPerfilPublico } from "@/features/consultorias/queries/agenda-publica";
 import { obterDestinatarioPrivado } from "@/features/oportunidades/queries/obter-destinatario-privado";
 import {
   listarCasosSucessoPublicos,
@@ -126,25 +122,16 @@ export async function PaginaPerfilPublico({
     : undefined;
 
   /**
-   * A agenda real do primeiro mês.
+   * A agenda real do primeiro mês, resolvida no servidor para o calendário
+   * nascer preenchido em vez de piscar depois da página montada.
    *
-   * Duas consultas em vez de uma: a consultoria vem antes porque é ela que diz
-   * **qual** é o mês corrente — "hoje" depende do fuso da agenda do
-   * Profissional, e não do relógio do servidor nem do visitante. Sem
-   * `?prestador=` não há dono, não há consultoria e o card mostra ausência.
-   *
-   * Resolvido aqui, no servidor, para que o calendário nasça preenchido em vez
-   * de piscar depois da página montada — mesmo motivo do destinatário logo
-   * acima.
+   * Prestador real sempre tem calendário, mesmo sem agenda (todos os dias
+   * indisponíveis). A vitrine de demonstração não tem dono nem agenda.
    */
-  const consultoria = prestadorId
-    ? await obterConsultoriaPublica(prestadorId)
-    : null;
   const agendaConsultoria =
-    consultoria && prestadorId
-      ? await obterAgendaDoMes({
+    identidade && prestadorId
+      ? await obterAgendaDoPerfilPublico({
           prestadorId,
-          mes: mesDoInstante(new Date(), consultoria.timezone),
           // A reserva temporária do próprio visitante não some da tela dele:
           // quem reservou 14:00 continua vendo 14:00 como seu. Para os demais,
           // o horário está ocupado. Ver `actions/agenda.ts`.
@@ -187,7 +174,7 @@ export async function PaginaPerfilPublico({
       : undefined;
 
   const servicos = prestadorId
-    ? (await listarServicosPublicos(prestadorId)).map((servico) => ({
+    ? (await listarServicosPublicos(prestadorId, { incluirGratuitos: true })).map((servico) => ({
         id: servico.id,
         name: servico.title,
         desc: servico.description,
@@ -197,6 +184,7 @@ export async function PaginaPerfilPublico({
         action: servico.cta,
         outline: servico.isOrcamento,
         modeloPreco: servico.modeloPreco,
+        gratuito: servico.gratuito,
       }))
     : undefined;
 
@@ -237,6 +225,7 @@ export async function PaginaPerfilPublico({
         }
         identidade={identidade}
         conteudoNoHtmlInicial={Boolean(identidade)}
+        ocultarDescricao
         linkCompartilhavel={linkCompartilhavel}
         servicos={servicos}
         avaliacoes={avaliacoes}

@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { servicos } from '@/db/schema'
 import { prestadorCobraDiretamente } from '@/features/profissionais/lib/honorarios'
-import { rotuloAcao, rotuloPreco } from '../lib/formatar-preco'
+import { rotuloAcao, rotuloPreco, servicoGratuito } from '../lib/formatar-preco'
 import type { ModeloPreco } from '../schemas/servico'
 
 export type ServicoVitrine = {
@@ -15,6 +15,8 @@ export type ServicoVitrine = {
   priceNote: string
   isOrcamento: boolean
   modeloPreco: ModeloPreco
+  /** Preço fixo zero. Só aparece para quem pede `incluirGratuitos`. */
+  gratuito?: boolean
 }
 
 /**
@@ -25,9 +27,13 @@ export type ServicoVitrine = {
  * mock por banco não exige tocar em uma linha do componente visual.
  *
  * Filtra por prestador + ativo + público e ordena de forma determinística.
+ *
+ * Gratuito só sai para quem pede: a Home reaproveita esta consulta na
+ * demonstração dela, que não tem o caminho de contratação gratuita.
  */
 export async function listarServicosPublicos(
   prestadorId: string,
+  { incluirGratuitos = false }: { incluirGratuitos?: boolean } = {},
 ): Promise<ServicoVitrine[]> {
   const registros = await db
     .select()
@@ -48,7 +54,9 @@ export async function listarServicosPublicos(
   */
   const juridico = await prestadorCobraDiretamente(db, prestadorId)
 
-  return registros.map((servico) => {
+  const visiveis = juridico || incluirGratuitos ? registros : registros.filter((servico) => !servicoGratuito(servico))
+
+  return visiveis.map((servico) => {
     if (juridico) {
       return {
         id: servico.id,
@@ -63,16 +71,20 @@ export async function listarServicosPublicos(
       }
     }
     const modeloPreco = servico.modeloPreco as ModeloPreco
+    const gratuito = servicoGratuito(servico)
     return {
       id: servico.id,
       title: servico.nome,
       description: servico.descricaoCurta,
       price: rotuloPreco(modeloPreco, servico.valorCentavos),
       chips: servico.itensIncluidos,
-      cta: rotuloAcao(modeloPreco),
-      priceNote: servico.descricaoDetalhada ?? '',
+      cta: gratuito ? 'Solicitar atendimento' : rotuloAcao(modeloPreco),
+      priceNote:
+        servico.descricaoDetalhada ??
+        (gratuito ? 'Serviço gratuito. O atendimento acontece pelo chat da Vincis.' : ''),
       isOrcamento: modeloPreco === 'sob_orcamento',
       modeloPreco,
+      ...(gratuito ? { gratuito } : {}),
     }
   })
 }

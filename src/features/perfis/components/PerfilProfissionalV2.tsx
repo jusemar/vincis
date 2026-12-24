@@ -9,7 +9,7 @@ import {
   CheckCircle2, Lock, Users, Send,
   ChevronRight, ShieldCheck, Shield, FileText,
   Pencil, X, Check, Plus, ChevronUp, ChevronDown, Trash2,
-  Calculator, MapPin, Building2, Clock,
+  Calculator, MapPin, Building2, Clock, Gift,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -24,7 +24,11 @@ import {
   salvarIntencao,
 } from '@/features/servicos/lib/contexto-contratacao';
 import type { ModeloPreco } from '@/features/servicos/schemas/servico';
+import { PARAMETRO_EDITAR } from '../constants/rotas-perfil';
+import { levarAoCampo } from '../lib/levar-ao-campo';
 import { ContadorCaracteres } from '@/components/shared/ContadorCaracteres';
+import { ContadorSobre } from './qualidade/ContadorSobre';
+import { MINIMO_SOBRE_PARA_PONTUAR, faltamParaSobrePontuar } from '../lib/caracteres-validos';
 import { LIMITES_TEXTO_PERFIL, MENSAGENS_LIMITE_PERFIL } from '@/features/usuarios/constants/limites-texto-perfil';
 import { useAuth } from '@/features/usuarios/hooks/useAuth';
 import { ROTULO_PERFIL } from '@/features/perfil-pro/constants/perfil-pro';
@@ -145,7 +149,6 @@ const services = [
  * placeholder honesto: a gravação real fica para a etapa seguinte.
  */
 type RascunhoPerfil = {
-  apresentacao: string;
   especialidades: string[];
   certificacoes: string[];
   formacao: string;
@@ -162,7 +165,6 @@ type RascunhoPerfil = {
 
 function construirRascunho(identidade?: IdentidadePublica): RascunhoPerfil {
   return {
-    apresentacao: identidade?.apresentacao ?? '',
     especialidades: identidade?.especialidades ?? [],
     certificacoes: identidade?.certificacoes ?? [],
     formacao: identidade?.formacao ?? '',
@@ -259,6 +261,8 @@ type ServicoPublico = {
   outline?: boolean;
   /** Decide o caminho do botão: Pix, orçamento ou agenda. Ausente na demo. */
   modeloPreco?: ModeloPreco;
+  /** Preço fixo zero: contratação sem pagamento. */
+  gratuito?: boolean;
 };
 
 /** Identidade pública real do prestador. Ausente = vitrine de demonstração. */
@@ -428,6 +432,8 @@ type PerfilProfissionalV2Props = {
    * vitrine de exemplo mantêm o comportamento de antes.
    */
   conteudoNoHtmlInicial?: boolean;
+  /** A descrição (`apresentacao`) fica só nos metadados: página pública real. */
+  ocultarDescricao?: boolean;
 };
 
 export default function PerfilProfissionalV2({
@@ -446,6 +452,7 @@ export default function PerfilProfissionalV2({
   planosEPrecos,
   prestadorId,
   conteudoNoHtmlInicial = false,
+  ocultarDescricao = false,
 }: PerfilProfissionalV2Props = {}) {
   // Dados reais quando o perfil é de um prestador; caso contrário mantém o
   // conteúdo de demonstração, sem alterar o layout em nenhum dos dois casos.
@@ -655,7 +662,7 @@ export default function PerfilProfissionalV2({
     if (salvando) return;
     // Conferido antes de enviar: os blocos salvam em paralelo, e um texto longo
     // demais não pode deixar metade do perfil gravada. O servidor confere de novo.
-    const excedido = (['apresentacao', 'sobreTitulo', 'sobreTexto'] as const).find(
+    const excedido = (['sobreTitulo', 'sobreTexto'] as const).find(
       (campo) => rascunho[campo].trim().length > LIMITES_TEXTO_PERFIL[campo],
     );
     if (excedido) {
@@ -670,7 +677,6 @@ export default function PerfilProfissionalV2({
       // descartado: ela vê o erro e tenta de novo sem perder o que digitou.
       const [resultadoVitrine, resultadoCasos, resultadoExperiencias, resultadoFaq] = await Promise.all([
         salvarVitrineProfissional({
-          apresentacao: rascunho.apresentacao,
           especialidades: rascunho.especialidades,
           certificacoes: rascunho.certificacoes,
           formacao: rascunho.formacao,
@@ -727,7 +733,13 @@ export default function PerfilProfissionalV2({
         toast.error(primeiroErro.mensagem);
         return;
       }
-      toast.success('Perfil atualizado.');
+      // Salvo de qualquer forma; se o Sobre mim ainda não pontua, quem veio
+      // melhorar a nota precisa saber por que ela não vai mudar.
+      if (faltamParaSobrePontuar(rascunho.sobreTexto) > 0)
+        toast.warning('Alterações salvas', {
+          description: `Complete os ${MINIMO_SOBRE_PARA_PONTUAR} caracteres para aumentar a qualidade do seu perfil.`,
+        });
+      else toast.success('Perfil atualizado.');
       // Só sai do modo edição depois da confirmação do servidor. O
       // `refresh()` busca de novo os dados reais da página (Server Component)
       // — a mesma tela passa a mostrar o que foi gravado, não um estado
@@ -767,6 +779,15 @@ export default function PerfilProfissionalV2({
   const { usuario } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  /** Vindo de Meu Perfil: abre a edição já no Sobre mim. Só para o dono. */
+  const editarSobre = podeEditar && searchParams.get(PARAMETRO_EDITAR) === 'sobre';
+  useEffect(() => {
+    if (!editarSobre) return;
+    void entrarEmEdicao().then(() => levarAoCampo('[aria-describedby~="sobre-texto-contador"]'));
+    // Só na chegada: depois disso quem abre e fecha a edição é o dono.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [servicoEmContratacao, setServicoEmContratacao] = useState<ServicoSelecionado | null>(null);
   const [modalServicoAberto, setModalServicoAberto] = useState(false);
   /** `key` do modal: cada abertura é uma conversa nova com o servidor. */
@@ -774,7 +795,7 @@ export default function PerfilProfissionalV2({
   const [descricaoOrcamento, setDescricaoOrcamento] = useState('');
 
   function selecionarServico(servico: ServicoPublico): ServicoSelecionado {
-    return { id: servico.id, nome: servico.name, descricao: servico.desc, precoRotulo: servico.price };
+    return { id: servico.id, nome: servico.name, descricao: servico.desc, precoRotulo: servico.price, gratuito: servico.gratuito };
   }
 
   function abrirModalDoServico(servico: ServicoSelecionado) {
@@ -1108,20 +1129,7 @@ export default function PerfilProfissionalV2({
                   ) : null}
                 </div>
               ) : null}
-              {emEdicao ? (
-                <div className="max-w-[700px] mb-3.5">
-                  <textarea
-                    value={rascunho.apresentacao}
-                    onChange={(e) => setRascunho((r) => ({ ...r, apresentacao: e.target.value }))}
-                    rows={3}
-                    aria-label="Breve apresentação"
-                    aria-describedby="apresentacao-contador"
-                    placeholder="Escreva uma apresentação para o seu perfil público."
-                    className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base sm:text-[17px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-                  />
-                  <ContadorCaracteres id="apresentacao-contador" valor={rascunho.apresentacao} limite={LIMITES_TEXTO_PERFIL.apresentacao} />
-                </div>
-              ) : apresentacaoExibida.trim() ? (
+              {!ocultarDescricao && apresentacaoExibida.trim() ? (
                 <motion.p
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1259,14 +1267,14 @@ export default function PerfilProfissionalV2({
               <div className="mb-6">
               <textarea
                 aria-label="Descrição de Sobre o atendimento"
-                aria-describedby="sobre-texto-contador"
+                aria-describedby="sobre-texto-contador sobre-texto-minimo"
                 value={rascunho.sobreTexto}
                 onChange={(e) => setRascunho((r) => ({ ...r, sobreTexto: e.target.value }))}
                 rows={3}
                 placeholder="Adicionar texto complementar sobre a atuação."
                 className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
-              <ContadorCaracteres id="sobre-texto-contador" valor={rascunho.sobreTexto} limite={LIMITES_TEXTO_PERFIL.sobreTexto} />
+              <ContadorSobre id="sobre-texto-contador" idMinimo="sobre-texto-minimo" valor={rascunho.sobreTexto} />
               </div>
             ) : (
               sobreTextoExibido && (
@@ -1589,7 +1597,14 @@ export default function PerfilProfissionalV2({
                       <h4 className="text-lg font-semibold text-foreground">{service.name}</h4>
                       <p className="text-sm text-muted-foreground mt-0.5">{service.desc}</p>
                     </div>
-                    <span className="text-sm font-bold text-primary whitespace-nowrap">{service.price}</span>
+                    {service.gratuito ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-[color:color-mix(in_srgb,hsl(var(--success))_80%,hsl(var(--foreground)))]">
+                        <Gift className="h-4 w-4 shrink-0" aria-hidden />
+                        {service.price}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-bold text-primary whitespace-nowrap">{service.price}</span>
+                    )}
                     <span className="w-8 h-8 rounded-full border border-border grid place-items-center text-muted-foreground font-bold text-lg transition-transform duration-300 group-open:rotate-45 group-open:text-primary group-open:bg-primary/10 shrink-0">
                       +
                     </span>
@@ -1631,8 +1646,9 @@ export default function PerfilProfissionalV2({
                           className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
                         />
                         {/* Anexos por serviço só servem à contratação com Pix;
-                            advogado segue por orçamento (com seu próprio campo). */}
-                        {identidade?.tipoProfissional === 'advocacia' ? null : (
+                            advogado segue por orçamento (com seu próprio campo) e o
+                            gratuito recebe arquivos no próprio atendimento. */}
+                        {identidade?.tipoProfissional === 'advocacia' || service.gratuito ? null : (
                         <div className="flex flex-wrap items-center gap-2">
                           <input
                             id={`anexos-${service.id}`}

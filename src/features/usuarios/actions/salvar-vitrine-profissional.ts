@@ -70,7 +70,8 @@ export async function salvarVitrineProfissional(entrada: unknown) {
   await db
     .update(perfisProfissionais)
     .set({
-      apresentacao: valor.apresentacao,
+      // Só quando enviada: a página pública não edita mais este campo.
+      ...(valor.apresentacao === undefined ? {} : { apresentacao: valor.apresentacao }),
       especialidades: valor.especialidades,
       certificacoes: valor.certificacoes,
       formacao: valor.formacao || null,

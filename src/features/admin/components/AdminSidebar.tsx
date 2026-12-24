@@ -110,7 +110,7 @@ const navItems = [
     exigeFiscal: true,
   },
   { id: "team", label: "Equipe", icon: UsersRound },
-  { id: "tickets", label: "Mensagens", icon: Ticket, badge: 3 },
+  { id: "tickets", label: "Mensagens", icon: Ticket },
   { id: "appointments", label: "Agenda", icon: Calendar },
   { id: "atendimentos", label: "Atendimentos", icon: Headphones },
   // Oportunidade é a etapa anterior à contratação: entra como destino próprio,
@@ -246,26 +246,6 @@ export default function AdminSidebar({
               >
                 <Icon size={18} className="nav-icon" />
                 <span className="nav-label">{item.label}</span>
-                {item.badge && (
-                  <span
-                    style={{
-                      marginLeft: "auto",
-                      height: 20,
-                      minWidth: 20,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: "999px",
-                      background: "hsl(var(--primary))",
-                      color: "hsl(var(--primary-foreground))",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      padding: "0 6px",
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
               </motion.button>
             </Link>
           );

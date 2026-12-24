@@ -12,12 +12,12 @@ import { confirmarPagamentoDeAssinatura } from './pagamentos'
  * parceiros. A identidade do evento é o txid da cobrança (`provedor = efi`),
  * então webhook repetido devolve `repetido` em vez de cobrir o mês duas vezes.
  *
- * ## Por que fora da transação da cobrança
+ * ## Dentro da transação da cobrança
  *
- * `confirmarPagamentoDeAssinatura` abre a própria transação, com a trava da
- * assinatura e o retry de deadlock dela. Como é idempotente pelo txid, se a
- * transação da cobrança falhar depois, a próxima confirmação reencontra o
- * pagamento já registrado e marca a cobrança paga — sem segunda cobertura.
+ * A confirmação usa a transação que já travou a cobrança (como ponto de
+ * salvamento). Abrir outra pediria uma segunda conexão a quem já segura uma:
+ * com o pool cheio de confirmações simultâneas, todas ficariam esperando para
+ * sempre. Também torna atômicos o pagamento do plano e a cobrança paga.
  *
  * Recusa (valor que deixou de bater, contrato cancelado) vira `conflito`: o
  * dinheiro entrou e a equipe precisa estornar ou ajustar à mão.
@@ -29,7 +29,7 @@ export function competenciaDaCobranca(contexto: unknown): number | null {
   return typeof numero === 'number' && Number.isInteger(numero) && numero > 0 ? numero : null
 }
 
-export const confirmarAssinaturaPaga: AplicarEfeito = async (_tx, cobranca) => {
+export const confirmarAssinaturaPaga: AplicarEfeito = async (tx, cobranca) => {
   const resultado = await confirmarPagamentoDeAssinatura({
     assinaturaId: cobranca.referenciaId,
     provedor: PROVEDOR_EFI,
@@ -39,7 +39,7 @@ export const confirmarAssinaturaPaga: AplicarEfeito = async (_tx, cobranca) => {
     autorId: null,
     // O mês para o qual o Pix foi emitido (mensalidade). Pix antigos não têm.
     competenciaNumero: competenciaDaCobranca(cobranca.contexto),
-  })
+  }, tx)
 
   if (!resultado.ok) {
     return { efeito: 'conflito', motivo: `Assinatura recusou o pagamento: ${resultado.motivo}.` }

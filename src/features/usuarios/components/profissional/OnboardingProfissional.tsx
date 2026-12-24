@@ -3,8 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ContadorCaracteres } from "@/components/shared/ContadorCaracteres";
-import { LIMITES_TEXTO_PERFIL } from "@/features/usuarios/constants/limites-texto-perfil";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import {
@@ -28,12 +26,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/usuarios";
 import { consultarCep } from "../../actions/consultar-cep";
+import { CampoDescricaoBuscadores } from "../CampoDescricaoBuscadores";
 import { salvarPerfilProfissional } from "../../actions/salvar-perfil-profissional";
 import {
-  PerfilProfissionalSchema,
+  esquemaPerfilProfissional,
   REGIMES_TRIBUTARIOS,
   type PerfilProfissionalDTO,
 } from "../../schemas/perfil-profissional";
@@ -88,7 +86,7 @@ export function OnboardingProfissional({
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<PerfilProfissionalDTO>({
-    resolver: zodResolver(PerfilProfissionalSchema),
+    resolver: zodResolver(esquemaPerfilProfissional(dadosIniciais.apresentacao)),
     defaultValues: {
       tipoProfissional: dadosIniciais.tipoProfissional ?? "contabilidade",
       modalidadeAtuacao: dadosIniciais.modalidadeAtuacao ?? "individual",
@@ -535,19 +533,11 @@ export function OnboardingProfissional({
                     </div>
                   )}
                   <div className="sm:col-span-2">
-                    <Label htmlFor="apresentacao">Breve apresentação</Label>
-                    <Textarea
-                      id="apresentacao"
-                      aria-describedby="apresentacao-contador"
-                      className="mt-2 min-h-28"
+                    <CampoDescricaoBuscadores
+                      valor={apresentacao}
+                      erro={errors.apresentacao?.message}
                       {...register("apresentacao")}
                     />
-                    <ContadorCaracteres
-                      id="apresentacao-contador"
-                      valor={apresentacao}
-                      limite={LIMITES_TEXTO_PERFIL.apresentacao}
-                    />
-                    {erro("apresentacao")}
                   </div>
                 </div>
               </section>

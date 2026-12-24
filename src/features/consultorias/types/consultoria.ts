@@ -71,6 +71,8 @@ export type AgendaDoMesDTO = {
   dias: DiaDisponivelDTO[]
   hoje: DataLocal | null
   ultimoDia: DataLocal | null
+  /** Só na carga inicial do perfil público: nenhum horário livre até `ultimoDia`. */
+  semHorariosNoPeriodo?: boolean
 }
 
 export type AgendaDoDiaDTO = {

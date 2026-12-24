@@ -3,6 +3,7 @@ import { ROTA_CENTRAL } from '@/features/admin/constants/recursos'
 import AdminDashboard from '@/features/admin/components/AdminDashboard'
 import { mapearAtendimentoParaCard } from '@/features/admin/lib/atendimentos-reais'
 import { listarAtendimentosDoPrestador } from '@/features/atendimentos/queries/listar-atendimentos-do-prestador'
+import { contarConsultoriasDeHoje } from '@/features/consultorias/lib/consultorias-de-hoje'
 import { listarConsultoriasDoPrestador } from '@/features/consultorias/queries/agendamentos'
 import { obterResumoDoPainel } from '@/features/atendimentos/queries/painel-do-prestador'
 import { obterPainelDeAvaliacoes } from '@/features/avaliacoes/queries/painel-de-avaliacoes'
@@ -10,6 +11,8 @@ import { listarComunicadosDoMural } from '@/features/comunicados/queries/listar-
 import { contarDisponiveisPorOrigem } from '@/features/oportunidades/queries/listar-oportunidades-do-prestador'
 import { contarClientesAtivosProfissional } from '@/features/clientes/queries/listar-clientes'
 import { garantirEscritorioProfissional } from '@/features/empresas/lib/garantir-escritorio-profissional'
+import { obterMinhasCondicoesOportunidades } from '@/features/perfis/queries/condicoes-oportunidades'
+import { obterMinhaQualidadePerfil } from '@/features/perfis/queries/minha-qualidade-perfil'
 import { obterSituacaoVitrineDoPerfil } from '@/features/perfis/queries/situacao-vitrine'
 import { obterSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 import { resolverAcessoUsuario } from '@/features/usuarios/queries/obter-destino-apos-login'
@@ -68,14 +71,26 @@ export default async function AdminRoute() {
   // tela de Oportunidades quando a pessoa vai até lá. O recorte por origem
   // acompanha porque o destaque diz coisas diferentes quando o Cliente escolheu
   // este Profissional no perfil dele.
-  const [resumoDoPainel, comunicados, painelDeAvaliacoes, oportunidades, situacaoVitrine] =
-    await Promise.all([
-      obterResumoDoPainel(usuario.id),
-      listarComunicadosDoMural(acesso.perfil),
-      obterPainelDeAvaliacoes(usuario.id),
-      contarDisponiveisPorOrigem(usuario.id),
-      obterSituacaoVitrineDoPerfil(usuario.id),
-    ])
+  //
+  // A qualidade do perfil é privada: só é lida aqui, para o próprio dono, e
+  // cada `router.refresh()` depois de salvar traz a nota recalculada.
+  const [
+    resumoDoPainel,
+    comunicados,
+    painelDeAvaliacoes,
+    oportunidades,
+    situacaoVitrine,
+    qualidadePerfil,
+    condicoesOportunidades,
+  ] = await Promise.all([
+    obterResumoDoPainel(usuario.id),
+    listarComunicadosDoMural(acesso.perfil),
+    obterPainelDeAvaliacoes(usuario.id),
+    contarDisponiveisPorOrigem(usuario.id),
+    obterSituacaoVitrineDoPerfil(usuario.id),
+    obterMinhaQualidadePerfil(),
+    obterMinhasCondicoesOportunidades(),
+  ])
 
   return (
     <AdminDashboard
@@ -88,6 +103,9 @@ export default async function AdminRoute() {
       oportunidadesDisponiveis={oportunidades.total}
       solicitacoesDiretas={oportunidades.diretas}
       situacaoVitrine={situacaoVitrine}
+      qualidadePerfil={qualidadePerfil}
+      condicoesOportunidades={condicoesOportunidades}
+      agendamentosHoje={contarConsultoriasDeHoje([...consultorias.futuras, ...consultorias.passadas])}
     />
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Calendar,
@@ -81,7 +82,9 @@ export default function AppointmentsPage({
    * ângulos. Um item novo na barra lateral separaria as duas e obrigaria a
    * pessoa a lembrar em qual delas está o que ela quer.
    */
-  const [vista, setVista] = useState<'agenda' | 'configuracao'>('agenda');
+  const [vista, setVista] = useState<'agenda' | 'configuracao'>(
+    useSearchParams().get('vista') === 'configuracao' ? 'configuracao' : 'agenda',
+  );
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
   const [selecionada, setSelecionada] = useState<ConsultoriaDoPrestadorDTO2 | null>(null);

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm'
+import { and, asc, eq, exists, gt, isNotNull, lte, ne, or } from 'drizzle-orm'
 import { db } from '@/db/connection'
 import { cobrancasPix, efiWebhookEventos } from '@/db/schema'
 import type { AvisoDePix } from '@/integracoes/efi/webhook'
@@ -93,6 +93,8 @@ export async function processarAvisosDePix(avisos: AvisoDePix[]): Promise<Resumo
 }
 
 const LIMITE_POR_EXECUCAO = 50
+/** Por quantos dias um aviso sem confirmação ainda é conferido na rotina. */
+const DIAS_REVENDO_AVISO = 7
 
 /**
  * A rede de segurança: cobranças vencidas ainda sem desfecho.
@@ -100,6 +102,9 @@ const LIMITE_POR_EXECUCAO = 50
  * Webhook perdido, Efí fora do ar na hora do aviso, deploy no meio do caminho:
  * para cada cobrança `aguardando_pagamento` com validade vencida, pergunta à
  * Efí. Paga → confirma pelo caminho de sempre; não paga → `expirada`.
+ *
+ * Também volta às `expirada` que receberam aviso de Pix sem confirmação: a Efí
+ * não reenvia um aviso respondido com 200, e sem isto o dinheiro ficaria sem dono.
  */
 export async function reconciliarCobrancasPix(agora = new Date()) {
   const pendentes = await db
@@ -107,7 +112,24 @@ export async function reconciliarCobrancasPix(agora = new Date()) {
     .from(cobrancasPix)
     .where(
       and(
-        inArray(cobrancasPix.status, ['aguardando_pagamento']),
+        or(
+          eq(cobrancasPix.status, 'aguardando_pagamento'),
+          and(
+            eq(cobrancasPix.status, 'expirada'),
+            exists(
+              db
+                .select({ id: efiWebhookEventos.id })
+                .from(efiWebhookEventos)
+                .where(
+                  and(
+                    eq(efiWebhookEventos.txid, cobrancasPix.txid),
+                    ne(efiWebhookEventos.situacao, 'processado'),
+                    gt(efiWebhookEventos.createdAt, new Date(agora.getTime() - DIAS_REVENDO_AVISO * 86_400_000)),
+                  ),
+                ),
+            ),
+          ),
+        ),
         isNotNull(cobrancasPix.expiraEm),
         lte(cobrancasPix.expiraEm, agora),
       ),

@@ -39,6 +39,8 @@ type ModalNovoServicoProps = {
   aberto: boolean
   /** Ausente = cadastro novo. */
   servico?: ServicoEditavel | null
+  /** Mostra como oferecer de graça. O servidor confere de novo ao salvar. */
+  permiteGratuito?: boolean
   onFechar: () => void
   onSalvo: () => void
 }
@@ -74,6 +76,7 @@ const CATEGORIAS = [
 export function ModalNovoServico({
   aberto,
   servico,
+  permiteGratuito = false,
   onFechar,
   onSalvo,
 }: ModalNovoServicoProps) {
@@ -127,6 +130,10 @@ export function ModalNovoServico({
 
   function salvar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    // O catálogo fica dentro do formulário do Meu Perfil, e o evento sobe pela
+    // árvore do React mesmo com o modal fora dela: sem isto, cadastrar um
+    // serviço enviaria também o perfil.
+    evento.stopPropagation()
     iniciarTransicao(async () => {
       const dados = {
         nome,
@@ -271,7 +278,13 @@ export function ModalNovoServico({
                 // aceitar um número que não existe.
                 disabled={!exigeValor}
                 required={exigeValor}
+                aria-describedby={permiteGratuito && modeloPreco === 'fixo' ? 'servico-valor-ajuda' : undefined}
               />
+              {permiteGratuito && modeloPreco === 'fixo' ? (
+                <p id="servico-valor-ajuda" className="text-xs text-muted-foreground">
+                  Para oferecer este serviço gratuitamente, informe o valor de R$ 0,00.
+                </p>
+              ) : null}
             </div>
           </div>
 

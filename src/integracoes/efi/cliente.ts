@@ -13,8 +13,8 @@ import { obterConfiguracaoEfi, type ConfiguracaoEfi } from './configuracao'
  * - **timeout** por requisição — sem ele uma Efí lenta segura a Server Action
  *   até o limite da função;
  * - **retry** só para falha de rede e 5xx, e só em método idempotente. O `PUT
- *   /v2/cob/{txid}` é idempotente pelo txid, então repetir nunca cria segunda
- *   cobrança;
+ *   /v2/cob/{txid}` repetido nunca cria segunda cobrança: se a primeira chegou,
+ *   a Efí responde `txid_duplicado` e `pix.ts` consulta a que já existe;
  * - **cache do token** até perto de vencer, em vez de um OAuth por chamada;
  * - **log estruturado** com método, caminho, status e duração — nunca corpo,
  *   cabeçalho, token, segredo ou certificado.
@@ -29,10 +29,13 @@ const TENTATIVAS = 3
 export class ErroEfi extends Error {
   readonly status?: number
   readonly transitorio: boolean
-  constructor(mensagem: string, status?: number) {
+  /** O código do erro na Efí (`txid_duplicado`, …), quando ela informa. */
+  readonly codigo?: string
+  constructor(mensagem: string, status?: number, codigo?: string) {
     super(mensagem)
     this.name = 'ErroEfi'
     this.status = status
+    this.codigo = codigo
     this.transitorio = status === undefined || status >= 500 || status === 429
   }
 }
@@ -46,6 +49,11 @@ function mensagemDaEfi(dados: unknown): string {
     }
   }
   return 'Não foi possível comunicar com a Efí.'
+}
+
+function codigoDaEfi(dados: unknown): string | undefined {
+  const nome = dados && typeof dados === 'object' ? (dados as { nome?: unknown }).nome : undefined
+  return typeof nome === 'string' ? nome.slice(0, 60) : undefined
 }
 
 let agenteEmCache: { chave: string; agente: https.Agent } | null = null
@@ -105,7 +113,7 @@ function requisicaoUnica<T>(
           }
           const status = resposta.statusCode ?? 0
           if (status < 200 || status >= 300) {
-            reject(new ErroEfi(mensagemDaEfi(dados), status))
+            reject(new ErroEfi(mensagemDaEfi(dados), status, codigoDaEfi(dados)))
             return
           }
           resolve(dados as T)

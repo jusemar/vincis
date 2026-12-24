@@ -6,7 +6,7 @@
  * limite só é cobrado quando o próprio dono salva o perfil.
  */
 export const LIMITES_TEXTO_PERFIL = {
-  /** "Breve apresentação", abaixo do ID profissional. */
+  /** "Descrição para buscadores" (coluna `apresentacao`). */
   apresentacao: 150,
   /** Título de "Sobre o atendimento". */
   sobreTitulo: 60,
@@ -15,7 +15,7 @@ export const LIMITES_TEXTO_PERFIL = {
 } as const
 
 export const MENSAGENS_LIMITE_PERFIL = {
-  apresentacao: `A breve apresentação deve ter no máximo ${LIMITES_TEXTO_PERFIL.apresentacao} caracteres.`,
+  apresentacao: `A descrição para buscadores deve ter no máximo ${LIMITES_TEXTO_PERFIL.apresentacao} caracteres.`,
   sobreTitulo: `O título de Sobre o atendimento deve ter no máximo ${LIMITES_TEXTO_PERFIL.sobreTitulo} caracteres.`,
   sobreTexto: `A descrição de Sobre o atendimento deve ter no máximo ${LIMITES_TEXTO_PERFIL.sobreTexto} caracteres.`,
 } as const

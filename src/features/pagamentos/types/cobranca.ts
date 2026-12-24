@@ -28,4 +28,6 @@ export type ResultadoCobranca =
   | { situacao: 'ok'; cobranca: CobrancaPixDTO }
   | { situacao: 'gerando'; mensagem: string }
   | { situacao: 'indisponivel'; mensagem: string }
+  /** O que seria pago já existe (ver `PedidoDeCobranca.jaAtendido`). Nada foi emitido. */
+  | { situacao: 'ja_atendida' | 'sem_lugar'; mensagem: string }
   | { situacao: 'nao_encontrada'; mensagem: string }

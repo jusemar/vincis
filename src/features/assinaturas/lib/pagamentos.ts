@@ -418,6 +418,8 @@ function limpar(valor: string | null | undefined) {
  */
 export async function confirmarPagamentoDeAssinatura(
   evento: PagamentoConfirmado,
+  /** Quem já está numa transação passa a sua: abrir outra ocuparia uma segunda conexão. */
+  executor: Pick<typeof db, 'transaction'> = db,
 ): Promise<ResultadoDaConfirmacao> {
   const recusa = (motivo: MotivoDaRecusa) => ({ ok: false as const, motivo })
 
@@ -469,7 +471,7 @@ export async function confirmarPagamentoDeAssinatura(
     ).map((linha) => linha.numero)
 
   try {
-    return await db.transaction(async (tx) => {
+    return await executor.transaction(async (tx) => {
       const [assinatura] = await tx
         .select({
           id: assinaturas.id,

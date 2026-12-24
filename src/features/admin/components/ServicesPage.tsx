@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { listarContratacoesDoPrestador } from '@/features/servicos/actions/contratacoes';
 import { listarMeusServicos } from '@/features/servicos/actions/catalogo';
+import { servicoGratuito } from '@/features/servicos/lib/formatar-preco';
 
 interface Service {
   id: string;
@@ -34,6 +35,7 @@ interface Service {
 /** Rótulo do valor preservando as formas já usadas na interface. */
 function rotularValor(modeloPreco: string, valorCentavos: number | null): string {
   if (modeloPreco === 'sob_orcamento' || valorCentavos === null) return 'Sob orçamento';
+  if (servicoGratuito({ modeloPreco, valorCentavos })) return 'Gratuito';
   const valor = valorCentavos / 100;
   const formatado = valor.toLocaleString('pt-BR', {
     minimumFractionDigits: Number.isInteger(valor) ? 0 : 2,

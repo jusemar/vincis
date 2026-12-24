@@ -8,7 +8,7 @@ import { STATUS_PRESTADOR_HABILITADO } from "../constants/prestador";
 import { ehPessoaColaborador } from "../lib/prestador";
 import { obterSessaoServidor } from "../lib/sessao-servidor";
 import {
-  PerfilColaboradorSchema,
+  esquemaPerfilColaborador,
   type PerfilColaboradorDTO,
 } from "../schemas/perfil-colaborador";
 
@@ -57,7 +57,17 @@ export async function salvarPerfilColaborador(dados: PerfilColaboradorDTO) {
     };
   }
 
-  const validacao = PerfilColaboradorSchema.safeParse(dados);
+  const [anterior] = await db
+    .select({
+      id: perfisProfissionais.id,
+      tipoPrestador: perfisProfissionais.tipoPrestador,
+      apresentacao: perfisProfissionais.apresentacao,
+    })
+    .from(perfisProfissionais)
+    .where(eq(perfisProfissionais.usuarioId, usuario.id))
+    .limit(1);
+
+  const validacao = esquemaPerfilColaborador(anterior?.apresentacao).safeParse(dados);
   if (!validacao.success)
     return {
       sucesso: false,
@@ -65,15 +75,6 @@ export async function salvarPerfilColaborador(dados: PerfilColaboradorDTO) {
         validacao.error.issues[0]?.message ?? "Revise os dados informados.",
     };
   const valor = validacao.data;
-
-  const [anterior] = await db
-    .select({
-      id: perfisProfissionais.id,
-      tipoPrestador: perfisProfissionais.tipoPrestador,
-    })
-    .from(perfisProfissionais)
-    .where(eq(perfisProfissionais.usuarioId, usuario.id))
-    .limit(1);
 
   // Uma conta que já tem cadastro de profissional não vira colaborador por
   // aqui: seria uma troca silenciosa de tipo, com registro e comprovante

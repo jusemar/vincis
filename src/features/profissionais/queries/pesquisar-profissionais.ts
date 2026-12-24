@@ -12,6 +12,7 @@ import {
   condicaoPrestadorHabilitadoDoTipo,
 } from "@/features/usuarios/lib/prestador";
 import { condicaoVitrinePublica, fotoDoCard } from "../lib/vitrine-publica";
+import { prestadoresComServicoGratuito } from "@/features/servicos/queries/servicos-gratuitos";
 import { garantirSlugsDosPrestadores } from "@/features/perfis/lib/slug-perfil";
 import {
   PesquisaProfissionaisSchema,
@@ -150,6 +151,10 @@ export async function pesquisarProfissionaisReais(
     db,
     registros.map(({ id }) => id),
   );
+  // Destaque do card. Advogado fica de fora até validação específica.
+  const comGratuito = await prestadoresComServicoGratuito(
+    registros.filter((r) => r.profissao !== "advocacia").map(({ id }) => id),
+  );
 
   return {
     profissionais: registros.map(({ comprovanteRegistroChave, fotoDestaqueUrl, ...registro }) => {
@@ -170,6 +175,7 @@ export async function pesquisarProfissionaisReais(
         // Contábil: selo só com modelo definido; nunca inventado.
         modeloContratacao: modeloContratacaoPublico(registro.profissao, registro.modeloContratacao),
         totalAvaliacoes: reputacao?.total ?? 0,
+        ofereceGratuito: comGratuito.has(registro.id),
         escritorioNome: escritorios.get(registro.id) ?? null,
       };
     }),

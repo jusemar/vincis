@@ -21,7 +21,11 @@ const listaDeStrings = (maxItens: number, maxCadaItem: number) =>
 const anoAtual = new Date().getFullYear();
 
 export const VitrineProfissionalSchema = z.object({
-  apresentacao: apresentacaoDoPerfil,
+  /**
+   * A descrição para buscadores é editada em Meu Perfil, não na página pública.
+   * Ausente = não mexer: quem salva a vitrine nunca apaga o texto gravado.
+   */
+  apresentacao: apresentacaoDoPerfil.optional(),
   especialidades: listaDeStrings(30, 80),
   certificacoes: listaDeStrings(30, 120),
   formacao: z.string().trim().max(255).optional().default(""),

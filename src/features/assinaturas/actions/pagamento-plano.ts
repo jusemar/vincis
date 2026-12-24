@@ -4,6 +4,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db/connection'
 import { assinaturas, cobrancasPix, perfisProfissionais } from '@/db/schema'
+import type { TransacaoDb } from '@/features/atendimentos/lib/executor'
 import { EXPIRACAO_PIX_SEGUNDOS } from '@/features/pagamentos/constants/cobranca'
 import {
   abrirCobrancaPix,
@@ -122,31 +123,54 @@ export async function iniciarPagamentoDoPlano(entrada: unknown): Promise<Resulta
   /*
     Capacidade: o Pix anterior venceu, então a reserva de vaga foi liberada.
     Antes de emitir outro, a vaga é conferida de novo, com o cadastro do
-    contador travado até o Pix novo existir — duas emissões não disputam a
+    contador travado até a cobrança nova existir — duas emissões não disputam a
     mesma última vaga. Sem vaga, nada é emitido e o cliente escolhe de novo.
   */
-  if (assinatura.prestadorId && (await reservaDoPlanoLiberada(db, assinatura.id))) {
-    const contadorId = assinatura.prestadorId
-    const resultado = await db.transaction(async (tx) => {
-      await tx
-        .select({ id: perfisProfissionais.id })
-        .from(perfisProfissionais)
-        .where(eq(perfisProfissionais.usuarioId, contadorId))
-        .for('update')
-      const { temVaga } = await contadorComVagaPara(tx, contadorId, assinatura.clienteUsuarioId, assinatura.id)
-      if (!temVaga) return null
-      return abrirCobrancaPix(pedido)
-    })
-    if (!resultado) {
-      const contadores = (await listarContadoresParceiros(db, { somenteComVaga: true }))
-        .filter((c) => c.id !== contadorId)
-        .map(({ id, nome, cidade, estado }) => ({ id, nome, cidade, estado }))
-      return { situacao: 'contador_sem_vaga', mensagem: MENSAGEM_CONTADOR_SEM_VAGA, contadores }
-    }
-    return respostaDaCobranca(resultado)
+  const contadorId = assinatura.prestadorId
+  const reconferirVaga = contadorId !== null && (await reservaDoPlanoLiberada(db, assinatura.id))
+  const aberta = await abrirCobrancaPix({
+    ...pedido,
+    jaAtendido: (tx) => naoDeveMais(tx, assinatura, { valorCentavos: devido, numero: null }),
+    haLugar: reconferirVaga
+      ? async (tx) => {
+          await tx
+            .select({ id: perfisProfissionais.id })
+            .from(perfisProfissionais)
+            .where(eq(perfisProfissionais.usuarioId, contadorId))
+            .for('update')
+          return (await contadorComVagaPara(tx, contadorId, assinatura.clienteUsuarioId, assinatura.id)).temVaga
+        }
+      : undefined,
+    retomarSemResposta: true,
+  })
+  if (aberta.situacao === 'sem_lugar') {
+    const contadores = (await listarContadoresParceiros(db, { somenteComVaga: true }))
+      .filter((c) => c.id !== contadorId)
+      .map(({ id, nome, cidade, estado }) => ({ id, nome, cidade, estado }))
+    return { situacao: 'contador_sem_vaga', mensagem: MENSAGEM_CONTADOR_SEM_VAGA, contadores }
   }
+  return respostaDaCobranca(aberta, assinatura.id)
+}
 
-  return respostaDaCobranca(await abrirCobrancaPix(pedido))
+/**
+ * O que ia ser cobrado deixou de ser devido (pago ou cancelado no meio do
+ * caminho)? Trava a assinatura, a mesma linha que a confirmação do pagamento e
+ * o cancelamento travam: quem estiver no meio termina antes da resposta.
+ */
+async function naoDeveMais(
+  tx: TransacaoDb,
+  assinatura: AssinaturaDoCliente,
+  esperado: { valorCentavos: number; numero: number | null },
+): Promise<boolean> {
+  const [atual] = await tx
+    .select({ status: assinaturas.status })
+    .from(assinaturas)
+    .where(eq(assinaturas.id, assinatura.id))
+    .for('update')
+  if (atual?.status !== assinatura.status) return true
+  if (esperado.numero === null) return (await valorDevidoAgora(tx, assinatura)) !== esperado.valorCentavos
+  const devida = await mensalidadeDevida(tx, assinatura.id)
+  return devida?.numero !== esperado.numero || devida.valorCentavos !== esperado.valorCentavos
 }
 
 type AssinaturaDoCliente = NonNullable<Awaited<ReturnType<typeof assinaturaDoCliente>>>
@@ -212,7 +236,10 @@ async function pagarMensalidade(assinatura: AssinaturaDoCliente): Promise<Result
       descricao: `Vincis · ${assinatura.planoNome} · mensalidade ${formatarPeriodoCurto(devida.periodoInicio, devida.periodoFim)}`,
       contexto: { ...contextoDaMensalidade(devida), comissaoVincis },
       expiracaoSegundos: EXPIRACAO_PIX_SEGUNDOS.assinatura,
+      jaAtendido: (tx) => naoDeveMais(tx, assinatura, devida),
+      retomarSemResposta: true,
     }),
+    assinatura.id,
   )
 }
 
@@ -224,7 +251,17 @@ function contextoDaMensalidade(devida: MensalidadeDevida) {
   }
 }
 
-function respostaDaCobranca(aberta: Awaited<ReturnType<typeof abrirCobrancaPix>>): ResultadoPixPlano {
+async function respostaDaCobranca(
+  aberta: Awaited<ReturnType<typeof abrirCobrancaPix>>,
+  assinaturaId: string,
+): Promise<ResultadoPixPlano> {
+  if (aberta.situacao === 'ja_atendida') {
+    const [atual] = await db.select({ status: assinaturas.status }).from(assinaturas).where(eq(assinaturas.id, assinaturaId))
+    if (atual?.status === 'ativa') return { situacao: 'pago' }
+    return atual?.status === 'aguardando_pagamento'
+      ? { situacao: 'indisponivel', mensagem: 'O valor deste plano mudou. Tente novamente.' }
+      : { situacao: 'recusado', mensagem: 'Esta assinatura não aceita pagamento.' }
+  }
   if (aberta.situacao !== 'ok') {
     return { situacao: aberta.situacao === 'gerando' ? 'gerando' : 'indisponivel', mensagem: aberta.mensagem }
   }
@@ -258,9 +295,21 @@ export async function acompanharPagamentoDoPlano(entrada: unknown): Promise<Resu
         }
       : { situacao: 'pago' }
   }
+  // Quitado por outra cobrança (um Pix antigo confirmado com atraso): a mais
+  // nova não pode continuar na tela convidando a pagar de novo.
+  if (await quitadaPorOutra(assinatura, atual.contexto)) return { situacao: 'pago' }
   if (atual.status === 'gerando') return { situacao: 'gerando', mensagem: 'Gerando o Pix…' }
   if (atual.status !== 'aguardando_pagamento') {
     return { situacao: 'indisponivel', mensagem: 'O Pix expirou sem pagamento. Gere um novo para continuar.' }
   }
   return { situacao: 'cobranca', cobranca: paraDTO(atual) }
+}
+
+/** O que esta cobrança pagaria já foi pago por outra? */
+async function quitadaPorOutra(assinatura: AssinaturaDoCliente, contexto: unknown): Promise<boolean> {
+  if (assinatura.status !== 'ativa') return false
+  if (assinatura.periodicidade !== 'mensal') return true
+  // O devido é sempre o mês mais antigo em aberto: se ele é posterior, este está pago.
+  const devida = await mensalidadeDevida(db, assinatura.id)
+  return !devida || devida.numero > (competenciaDaCobranca(contexto) ?? 1)
 }

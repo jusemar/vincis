@@ -41,6 +41,8 @@ export type ResumoContratacaoServicoDTO = {
 export type ResultadoContratacaoServico =
   | { situacao: 'pronto'; resumo: ResumoContratacaoServicoDTO }
   | { situacao: 'cobranca'; resumo: ResumoContratacaoServicoDTO; cobranca: CobrancaPixDTO }
+  /** Só no serviço gratuito: contratado na hora, sem cobrança. */
+  | { situacao: 'contratado'; resumo: ResumoContratacaoServicoDTO; atendimentoId: string; protocolo: string }
   | { situacao: 'gerando'; mensagem: string }
   | { situacao: 'ja_contratado'; mensagem: string; protocolo: string | null; atendimentoId: string | null }
   | { situacao: 'requer_orcamento'; mensagem: string }

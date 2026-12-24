@@ -41,7 +41,7 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
     useAvatarProfissional({
       aoAlterar: (nova) => {
         setUrl(nova);
-        // Relê no servidor o que depende da foto (a sugestão do painel some).
+        // Relê no servidor o que depende da foto (a qualidade do perfil).
         router.refresh();
       },
     });
@@ -87,6 +87,7 @@ export function GerenciadorAvatarProfissional({ urlInicial, nome }: Props) {
           type="button"
           size="sm"
           variant="outline"
+          data-acao="foto-perfil"
           disabled={ocupado}
           onClick={() => inputRef.current?.click()}
         >

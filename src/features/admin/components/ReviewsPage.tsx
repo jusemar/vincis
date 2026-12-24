@@ -44,9 +44,9 @@ const formatarData = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR').format(new Date(iso));
 
 const recentAchievements = [
-  { title: 'Resposta Rápida', icon: '⚡', description: '100 tickets respondidos em 24h' },
-  { title: 'Super Pro', icon: '🏆', description: '50 serviços 5 estrelas' },
-  { title: 'Cliente Satisfeito', icon: '😊', description: '10 clientes satisfeitos consecutivos' },
+  { title: 'Resposta Rápida', icon: '⚡', description: 'Sem dados suficientes' },
+  { title: 'Super Pro', icon: '🏆', description: 'Sem dados suficientes' },
+  { title: 'Cliente Satisfeito', icon: '😊', description: 'Sem dados suficientes' },
 ];
 
 /**
@@ -57,9 +57,8 @@ const recentAchievements = [
  * saíram daqui: a média, a quantidade, a distribuição e os comentários vêm de
  * `obterPainelDeAvaliacoes`, a mesma fonte do card público e do perfil público.
  *
- * Ranking e Conquistas continuam como estavam. Não são reputação deste
- * prestador e ranking é explicitamente uma etapa futura — conectá-los agora
- * seria implementar coisa que esta etapa não deve implementar.
+ * Ranking e Conquistas ainda não são calculados: a estrutura continua no lugar,
+ * sem nome, posição ou nota inventados.
  */
 export default function ReviewsPage({ painel }: { painel?: PainelDeAvaliacoesDTO }) {
   const [filterStars, setFilterStars] = useState<number | null>(null);
@@ -156,7 +155,9 @@ export default function ReviewsPage({ painel }: { painel?: PainelDeAvaliacoesDTO
                     : reviewStats.average.toFixed(1)}
                 </div>
                 {renderStars(Math.round(reviewStats.average ?? 0), 'lg')}
-                <p className="text-sm text-muted-foreground mt-2">{reviewStats.total} avaliações</p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  {reviewStats.total === 0 ? 'Ainda sem avaliações' : `${reviewStats.total} avaliações`}
+                </p>
               </div>
               <div className="flex-1 space-y-2 min-w-[200px]">
                 {reviewStats.distribution.map((dist) => (
@@ -281,22 +282,15 @@ export default function ReviewsPage({ painel }: { painel?: PainelDeAvaliacoesDTO
               <div className="text-center mb-6">
                 <div className="text-6xl mb-2">🏆</div>
                 <h4 className="text-xl font-bold">Top 5</h4>
-                <p className="text-sm text-muted-foreground">Profissional mais bem avaliado</p>
+                <p className="text-sm text-muted-foreground">Sem dados suficientes</p>
               </div>
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((position) => (
-                  <div
-                    key={position}
-                    className={`flex items-center gap-3 p-3 rounded-lg ${
-                      position === 1 ? 'bg-gradient-to-r from-green-500/20 to-green-500/5 border border-green-500/30' : 'bg-muted/50'
-                    }`}
-                  >
+                  <div key={position} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
                     <span className="text-2xl font-bold w-8">{position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : position}</span>
                     <div className="flex-1">
-                      <p className={`font-medium ${position === 1 ? 'text-green-500' : ''}`}>
-                        {position === 1 ? 'Ana Silva (Você)' : `Profissional ${position}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{position === 1 ? '4.8 ★' : `${(4.8 - position * 0.1).toFixed(1)} ★`}</p>
+                      <p className="font-medium text-muted-foreground">{position}ª posição</p>
+                      <p className="text-xs text-muted-foreground">—</p>
                     </div>
                   </div>
                 ))}

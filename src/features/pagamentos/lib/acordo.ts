@@ -1,9 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/db/connection'
 import { oportunidadePagamentos, oportunidadePropostas, oportunidades } from '@/db/schema'
 import { garantirAtendimentoDaOportunidade } from '@/features/atendimentos/lib/criar-atendimento-da-oportunidade'
-import type { TransacaoDb } from '@/features/atendimentos/lib/executor'
+import type { ExecutorDb, TransacaoDb } from '@/features/atendimentos/lib/executor'
 import { TIPOS_NOTIFICACAO } from '@/features/notificacoes/constants/notificacao'
 import { emitirNotificacoes, resumirTexto } from '@/features/notificacoes/lib/emitir'
 import { avisarEmTempoReal } from '@/features/oportunidades/lib/difundir-oportunidade'
@@ -55,6 +55,25 @@ export async function buscarAcordo(
   return acordo ?? null
 }
 
+/** Este acordo já tem pagamento registrado? */
+export async function acordoJaPago(executor: ExecutorDb, oportunidadeId: string): Promise<boolean> {
+  const [pago] = await executor
+    .select({ id: oportunidadePagamentos.id })
+    .from(oportunidadePagamentos)
+    .where(eq(oportunidadePagamentos.oportunidadeId, oportunidadeId))
+    .limit(1)
+  return Boolean(pago)
+}
+
+/**
+ * Quem quita e quem abre cobrança do mesmo acordo passam um de cada vez, até o
+ * fim da transação. Sem isto, a confirmação atrasada de um Pix antigo, ainda
+ * não gravada, passaria despercebida por quem está abrindo o próximo.
+ */
+export async function travarPagamentoDoAcordo(tx: TransacaoDb, oportunidadeId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('pagamento_acordo'), hashtext(${oportunidadeId}))`)
+}
+
 /**
  * Grava o pagamento do acordo e abre o Atendimento — a fronteira única de
  * "existe acordo" para "existe Atendimento", agora compartilhada entre a
@@ -78,6 +97,7 @@ export async function efetivarAcordo(
   // Defesa final: recorrente nunca vira pagamento na Vincis, venha de onde vier.
   if (acordoRecorrente(acordo)) throw new Error('Acordo recorrente não é pago pela Vincis.')
 
+  await travarPagamentoDoAcordo(tx, acordo.oportunidadeId)
   const [criado] = await tx
     .insert(oportunidadePagamentos)
     .values({

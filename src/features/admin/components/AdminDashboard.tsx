@@ -21,6 +21,8 @@ import type { ConsultoriaDoPrestadorDTO2 } from "@/features/consultorias/types/a
 import type { Protocol } from "../types/atendimentos";
 import type { ResumoDoPainelDTO } from "@/features/atendimentos/queries/painel-do-prestador";
 import type { ComunicadoDTO } from "@/features/comunicados/types/comunicado";
+import type { CondicoesOportunidades } from "@/features/perfis/lib/oportunidades-crescimento";
+import type { QualidadePerfil } from "@/features/perfis/types/qualidade-perfil";
 import type { MinhaSituacaoVitrine } from "@/features/profissionais/types/situacao-vitrine";
 import type { PainelDeAvaliacoesDTO } from "@/features/avaliacoes/queries/painel-de-avaliacoes";
 
@@ -34,6 +36,9 @@ export default function AdminDashboard({
   oportunidadesDisponiveis = 0,
   solicitacoesDiretas = 0,
   situacaoVitrine,
+  qualidadePerfil,
+  condicoesOportunidades,
+  agendamentosHoje,
 }: {
   clientesAtivos: number
   /**
@@ -73,6 +78,11 @@ export default function AdminDashboard({
   consultorias?: ConsultoriaDoPrestadorDTO2[]
   /** O perfil está na vitrine? Alimenta o aviso do Dashboard e Meu Perfil. */
   situacaoVitrine?: MinhaSituacaoVitrine | null
+  /** Nota privada do próprio dono. Nunca chega a componente público. */
+  qualidadePerfil?: QualidadePerfil | null
+  condicoesOportunidades?: CondicoesOportunidades | null
+  /** Consultorias marcadas para hoje, contadas no servidor. */
+  agendamentosHoje?: number
 }) {
   const searchParams = useSearchParams();
   const paginaPedida = searchParams.get("pagina") || "dashboard";
@@ -101,6 +111,9 @@ export default function AdminDashboard({
             oportunidadesDisponiveis={oportunidadesDisponiveis}
             solicitacoesDiretas={solicitacoesDiretas}
             situacaoVitrine={situacaoVitrine}
+            qualidadePerfil={qualidadePerfil}
+            condicoesOportunidades={condicoesOportunidades}
+            agendamentosHoje={agendamentosHoje}
           />
         );
       case "clients":
@@ -125,7 +138,7 @@ export default function AdminDashboard({
       case "reviews":
         return <ReviewsPage painel={painelDeAvaliacoes} />;
       case "profile":
-        return <ProfilePage situacaoVitrine={situacaoVitrine} />;
+        return <ProfilePage situacaoVitrine={situacaoVitrine} qualidadePerfil={qualidadePerfil} />;
       case "team":
         return <EquipeEscritorioPage />;
       case "achievements":
@@ -141,6 +154,9 @@ export default function AdminDashboard({
             oportunidadesDisponiveis={oportunidadesDisponiveis}
             solicitacoesDiretas={solicitacoesDiretas}
             situacaoVitrine={situacaoVitrine}
+            qualidadePerfil={qualidadePerfil}
+            condicoesOportunidades={condicoesOportunidades}
+            agendamentosHoje={agendamentosHoje}
           />
         );
     }

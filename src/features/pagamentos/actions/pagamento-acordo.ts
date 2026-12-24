@@ -3,11 +3,17 @@
 import { and, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db/connection'
-import { cobrancasPix, oportunidadePagamentos } from '@/db/schema'
+import { cobrancasPix } from '@/db/schema'
 import { MENSAGEM_HONORARIOS_DIRETOS, prestadorCobraDiretamente } from '@/features/profissionais/lib/honorarios'
 import { obterSessaoServidor } from '@/features/usuarios/lib/sessao-servidor'
 import { EXPIRACAO_PIX_SEGUNDOS } from '../constants/cobranca'
-import { acordoRecorrente, buscarAcordo, MENSAGEM_ACORDO_RECORRENTE_DIRETO } from '../lib/acordo'
+import {
+  acordoJaPago,
+  acordoRecorrente,
+  buscarAcordo,
+  MENSAGEM_ACORDO_RECORRENTE_DIRETO,
+  travarPagamentoDoAcordo,
+} from '../lib/acordo'
 import { retratoComissaoVigente } from '../lib/comissao-vincis'
 import { MENSAGEM_COMISSAO_PENDENTE } from '@/features/servicos/constants/comissao'
 import { abrirCobrancaPix, paraDTO, sincronizarCobranca } from '../lib/cobrancas'
@@ -45,15 +51,6 @@ async function acordoPagavel(entrada: unknown) {
   return { sessao, acordo }
 }
 
-async function jaPago(oportunidadeId: string) {
-  const [pago] = await db
-    .select({ id: oportunidadePagamentos.id })
-    .from(oportunidadePagamentos)
-    .where(eq(oportunidadePagamentos.oportunidadeId, oportunidadeId))
-    .limit(1)
-  return Boolean(pago)
-}
-
 /**
  * Emite (ou reaproveita) o Pix do acordo fechado.
  *
@@ -70,7 +67,7 @@ export async function iniciarPagamentoDoAcordo(entrada: unknown): Promise<Result
 
   if (acordoRecorrente(acordo)) return { situacao: 'indisponivel', mensagem: MENSAGEM_ACORDO_RECORRENTE_DIRETO }
 
-  if (await jaPago(acordo.oportunidadeId)) return acompanhar(acordo.oportunidadeId, sessao.id)
+  if (await acordoJaPago(db, acordo.oportunidadeId)) return acompanhar(acordo.oportunidadeId, sessao.id)
 
   if (!acordo.valorAcordadoCentavos || acordo.valorAcordadoCentavos <= 0) {
     return {
@@ -101,14 +98,23 @@ export async function iniciarPagamentoDoAcordo(entrada: unknown): Promise<Result
     descricao: `Vincis · ${acordo.titulo}`,
     contexto: { propostaId: acordo.propostaId, comissaoVincis },
     expiracaoSegundos: EXPIRACAO_PIX_SEGUNDOS.acordo,
+    // A conferência lá de cima pode ter ficado velha: o acordo pode ter sido
+    // pago neste intervalo. Esta vale, porque roda com a vaga ocupada.
+    jaAtendido: async (tx) => {
+      await travarPagamentoDoAcordo(tx, acordo.oportunidadeId)
+      return acordoJaPago(tx, acordo.oportunidadeId)
+    },
+    retomarSemResposta: true,
   })
+  if (aberta.situacao === 'ja_atendida') return acompanhar(acordo.oportunidadeId, sessao.id)
   if (aberta.situacao !== 'ok') {
     return {
       situacao: aberta.situacao === 'gerando' ? 'gerando' : 'indisponivel',
       mensagem: aberta.mensagem,
     }
   }
-  if (aberta.cobranca.status === 'paga') return { situacao: 'pago', protocolo: aberta.cobranca.protocolo }
+  // Conferida e já paga: `acompanhar` distingue quitação de estorno.
+  if (aberta.cobranca.status === 'paga') return acompanhar(acordo.oportunidadeId, sessao.id)
   return { situacao: 'cobranca', cobranca: aberta.cobranca }
 }
 
@@ -120,35 +126,34 @@ export async function acompanharPagamentoDoAcordo(entrada: unknown): Promise<Res
 }
 
 async function acompanhar(oportunidadeId: string, clienteId: string): Promise<ResultadoPixAcordo> {
-  const [ultima] = await db
-    .select()
-    .from(cobrancasPix)
-    .where(
-      and(
-        eq(cobrancasPix.finalidade, 'acordo'),
-        eq(cobrancasPix.referenciaId, oportunidadeId),
-        eq(cobrancasPix.clienteUsuarioId, clienteId),
-      ),
-    )
-    .orderBy(desc(cobrancasPix.createdAt))
-    .limit(1)
+  const minhas = and(
+    eq(cobrancasPix.finalidade, 'acordo'),
+    eq(cobrancasPix.referenciaId, oportunidadeId),
+    eq(cobrancasPix.clienteUsuarioId, clienteId),
+  )
+  const [ultima] = await db.select().from(cobrancasPix).where(minhas).orderBy(desc(cobrancasPix.createdAt)).limit(1)
+  const atual = ultima ? ((await sincronizarCobranca(ultima.id)) ?? ultima) : null
 
-  if (!ultima) {
-    return (await jaPago(oportunidadeId))
-      ? { situacao: 'pago', protocolo: null }
-      : { situacao: 'indisponivel', mensagem: 'Nenhum Pix emitido para este acordo.' }
-  }
-
-  const atual = (await sincronizarCobranca(ultima.id)) ?? ultima
-  if (atual.status === 'paga') {
-    if (atual.efeito === 'conflito') {
-      return {
-        situacao: 'indisponivel',
-        mensagem: 'Recebemos seu Pix, mas este acordo já estava pago. A equipe Vincis fará o estorno.',
-      }
+  if (atual?.status === 'paga' && atual.efeito === 'conflito') {
+    return {
+      situacao: 'indisponivel',
+      mensagem: 'Recebemos seu Pix, mas este acordo já estava pago. A equipe Vincis fará o estorno.',
     }
-    return { situacao: 'pago', protocolo: atual.protocolo }
   }
+  if (atual?.status === 'paga') return { situacao: 'pago', protocolo: atual.protocolo }
+
+  // Quitado por outra cobrança (um Pix antigo confirmado com atraso): a mais
+  // nova não pode continuar na tela convidando a pagar de novo.
+  if (await acordoJaPago(db, oportunidadeId)) {
+    const [quitou] = await db
+      .select({ protocolo: cobrancasPix.protocolo })
+      .from(cobrancasPix)
+      .where(and(minhas, eq(cobrancasPix.efeito, 'aplicado')))
+      .limit(1)
+    return { situacao: 'pago', protocolo: quitou?.protocolo ?? null }
+  }
+
+  if (!atual) return { situacao: 'indisponivel', mensagem: 'Nenhum Pix emitido para este acordo.' }
   if (atual.status === 'gerando') return { situacao: 'gerando', mensagem: 'Gerando o Pix…' }
   if (atual.status !== 'aguardando_pagamento') {
     return { situacao: 'indisponivel', mensagem: 'O Pix expirou sem pagamento. Gere um novo para continuar.' }

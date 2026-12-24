@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import QRCode from 'qrcode'
-import { chamarApiPixEfi } from './cliente'
+import { chamarApiPixEfi, ErroEfi } from './cliente'
 import { obterConfiguracaoEfi } from './configuracao'
 
 /**
@@ -63,7 +63,7 @@ type RespostaCob = {
  * txid de uma cobrança da Vincis.
  *
  * A Efí aceita de 26 a 35 alfanuméricos escolhidos pelo recebedor. Derivar do
- * id da linha torna o `PUT` idempotente: se a rede cair depois de a Efí criar a
+ * id da linha torna a emissão repetível: se a rede cair depois de a Efí criar a
  * cobrança e antes de gravarmos a resposta, repetir reencontra a mesma — nunca
  * cria uma segunda. O prefixo separa as cobranças da Vincis das do Nooo, caso
  * um dia dividam conta.
@@ -131,6 +131,17 @@ export async function gerarQrCodeLocal(copiaECola: string): Promise<string | nul
   }
 }
 
+/**
+ * O txid já foi usado: a emissão anterior chegou à Efí e a resposta se perdeu.
+ * Só serve a que ainda pode ser paga e tem o mesmo valor; senão, vale o erro.
+ */
+async function reencontrarCobranca(txid: string, valorCentavos: number, erro: unknown): Promise<RespostaCob> {
+  if (!(erro instanceof ErroEfi) || (erro.status !== 409 && erro.codigo !== 'txid_duplicado')) throw erro
+  const existente = await chamarApiPixEfi<RespostaCob>('GET', `/v2/cob/${txid}`)
+  if (existente.status !== 'ATIVA' || valorPixEmCentavos(existente.valor?.original) !== valorCentavos) throw erro
+  return existente
+}
+
 export async function criarCobrancaPixImediata({
   txid,
   valorCentavos,
@@ -149,7 +160,7 @@ export async function criarCobrancaPixImediata({
     chave: pixKey,
     // A Efí limita a 140 caracteres; aparece no app do banco do pagador.
     solicitacaoPagador: solicitacaoPagador.slice(0, 140),
-  })
+  }).catch((erro: unknown) => reencontrarCobranca(txid, valorCentavos, erro))
 
   if (!cobranca.pixCopiaECola) {
     throw new Error('A Efí não devolveu o Pix Copia e Cola.')

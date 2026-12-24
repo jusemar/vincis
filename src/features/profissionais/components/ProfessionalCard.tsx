@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Briefcase, GraduationCap, MapPin, Star } from "lucide-react";
+import { Briefcase, Gift, GraduationCap, MapPin, Star } from "lucide-react";
 import { AvatarPessoa } from "@/components/shared/AvatarPessoa";
 import { cn } from "@/lib/utils";
 import { ROTULO_PERFIL } from "@/features/perfil-pro/constants/perfil-pro";
@@ -220,6 +220,12 @@ const ProfessionalCard = ({
         {/* Contabilidade: como se contrata este profissional. */}
         {variant !== "adminEquipe" && professional.modeloContratacao ? (
           <SeloModeloContratacao modelo={professional.modeloContratacao} />
+        ) : null}
+        {variant !== "adminEquipe" && professional.ofereceGratuito ? (
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:color-mix(in_srgb,hsl(var(--success))_80%,hsl(var(--foreground)))]">
+            <Gift aria-hidden className="h-3.5 w-3.5 shrink-0" />
+            Oferece serviço gratuito
+          </p>
         ) : null}
       </div>
 

@@ -4,8 +4,10 @@ import { and, asc, count, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/db/connection'
 import { contratacoesServico, servicos } from '@/db/schema'
+import { prestadorCobraDiretamente } from '@/features/profissionais/lib/honorarios'
 import { SEM_AUTORIZACAO } from '@/features/usuarios/constants/autorizacao'
 import { obterPrestadorSessao } from '@/features/usuarios/lib/obter-prestador-sessao'
+import { servicoGratuito } from '../lib/formatar-preco'
 import {
   LIMITE_SERVICOS_CATALOGO,
   AlternarServicoSchema,
@@ -31,6 +33,18 @@ async function contarServicosDoPrestador(prestadorId: string) {
     .from(servicos)
     .where(eq(servicos.prestadorId, prestadorId))
   return total?.valor ?? 0
+}
+
+/**
+ * Oferta gratuita de advogado depende de validação específica: não é aceita no
+ * cadastro. O preço deles, em qualquer caso, não sai para o público.
+ */
+async function recusaDoGratuito(prestadorId: string, valores: ReturnType<typeof valoresDoServico>) {
+  if (!servicoGratuito(valores) || !(await prestadorCobraDiretamente(db, prestadorId))) return null
+  return {
+    sucesso: false as const,
+    mensagem: 'Serviços gratuitos ainda não estão disponíveis para advocacia. Informe um valor ou use "Sob orçamento".',
+  }
 }
 
 function valoresDoServico(dados: ServicoValidado) {
@@ -67,6 +81,7 @@ export async function listarMeusServicos() {
     mensagem: 'Catálogo carregado.',
     dados,
     limite: LIMITE_SERVICOS_CATALOGO,
+    permiteGratuito: !(await prestadorCobraDiretamente(db, prestador.usuarioId)),
   }
 }
 
@@ -82,6 +97,10 @@ export async function criarServico(dados: ServicoDTO) {
     }
   }
 
+  const valores = valoresDoServico(validacao.data)
+  const recusa = await recusaDoGratuito(prestador.usuarioId, valores)
+  if (recusa) return recusa
+
   // Limite verificado no servidor: desabilitar o botão não é proteção.
   if ((await contarServicosDoPrestador(prestador.usuarioId)) >= LIMITE_SERVICOS_CATALOGO) {
     return {
@@ -94,7 +113,7 @@ export async function criarServico(dados: ServicoDTO) {
     .insert(servicos)
     .values({
       prestadorId: prestador.usuarioId,
-      ...valoresDoServico(validacao.data),
+      ...valores,
     })
     .returning({ id: servicos.id })
 
@@ -119,11 +138,15 @@ export async function atualizarServico(servicoId: string, dados: ServicoDTO) {
     }
   }
 
+  const valores = valoresDoServico(validacao.data)
+  const recusa = await recusaDoGratuito(prestador.usuarioId, valores)
+  if (recusa) return recusa
+
   // O `where` amarra o serviço ao dono: editar o de outro prestador não
   // encontra linha nenhuma.
   const [atualizado] = await db
     .update(servicos)
-    .set({ ...valoresDoServico(validacao.data), updatedAt: new Date() })
+    .set({ ...valores, updatedAt: new Date() })
     .where(
       and(
         eq(servicos.id, id.data),
